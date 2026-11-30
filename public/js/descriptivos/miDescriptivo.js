@@ -1,6 +1,11 @@
 /* =====================================================================
    HP3C · RRHH · Mi descriptivo (vista del colaborador)
+   Un colaborador puede tener más de un puesto: si tiene varios, arriba
+   se muestra un botón por puesto con su estado y se ve uno a la vez.
    ===================================================================== */
+let idMiDescriptivo = null; // descriptivo que se está viendo (para aceptar)
+let idPuestoTramoMio = null; // puesto seleccionado (puestosxtramos.id)
+
 // ajusta el alto del textarea a su contenido
 function ajustarAlto(el) {
     el.style.height = "auto";
@@ -28,19 +33,56 @@ function pintarCompetenciasMias($lista, items) {
     });
 }
 
-function cargarMiDescriptivo() {
+// botones de puestos (solo si tiene más de uno)
+function pintarPuestosMios(puestos, seleccionado) {
+    const $div = $("#divPuestosMiDescriptivo").empty();
+
+    if (!puestos || puestos.length < 2) {
+        $div.addClass("d-none");
+        return;
+    }
+
+    const badges = {
+        PENDIENTE:
+            '<span class="badge bg-warning text-dark ms-2">Pendiente</span>',
+        ACEPTADO: '<span class="badge bg-success ms-2">Aceptado</span>',
+        SIN_DESCRIPTIVO:
+            '<span class="badge bg-secondary ms-2">Sin descriptivo</span>',
+    };
+
+    puestos.forEach(function (p) {
+        const activo = String(p.id_puesto_tramo) === String(seleccionado);
+        const $btn = $(
+            '<button type="button" class="btn btn-sm btn-puesto-mio">',
+        )
+            .addClass(activo ? "btn-primary" : "btn-outline-primary")
+            .attr("data-id", p.id_puesto_tramo)
+            .text(p.puesto)
+            .append(badges[p.situacion] || "");
+        $div.append($btn);
+    });
+
+    $div.removeClass("d-none");
+}
+
+function cargarMiDescriptivo(idPuestoTramo) {
     $.ajax({
         url: "/rrhh/descriptivos/mi-descriptivo/datos",
         type: "GET",
         dataType: "json",
+        data: idPuestoTramo ? { id_puesto_tramo: idPuestoTramo } : {},
         success: function (res) {
+            idPuestoTramoMio = res.id_puesto_tramo || null;
+            idMiDescriptivo = null;
+            pintarPuestosMios(res.puestos, idPuestoTramoMio);
+
             const avisos = {
                 SIN_VINCULO:
                     "No tenés un vínculo vigente en relación de dependencia.",
                 SIN_PUESTO:
                     "Todavía no tenés un puesto asignado. Consultá con RRHH.",
                 SIN_DESCRIPTIVO:
-                    "Tu puesto todavía no tiene un descriptivo publicado.",
+                    "Este puesto todavía no tiene un descriptivo publicado.",
             };
 
             if (avisos[res.situacion] || !res.data) {
@@ -52,6 +94,7 @@ function cargarMiDescriptivo() {
                     ),
                 );
                 $("#divContenidoMiDescriptivo").addClass("d-none");
+                $("#divAceptarMiDescriptivo").addClass("d-none");
                 return;
             }
 
@@ -136,7 +179,17 @@ function cargarMiDescriptivo() {
     });
 }
 
+// cambiar de puesto
+$(document).on("click", ".btn-puesto-mio", function () {
+    const id = $(this).data("id");
+    if (String(id) === String(idPuestoTramoMio)) return;
+    cargarMiDescriptivo(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
 $(document).on("click", "#btnAceptarMiDescriptivo", function () {
+    if (!idMiDescriptivo) return;
+
     Swal.fire({
         title: "Aceptar descriptivo de puesto",
         text: "Confirmás que leíste tu descriptivo y estás de acuerdo con su contenido.",
@@ -169,7 +222,7 @@ $(document).on("click", "#btnAceptarMiDescriptivo", function () {
                     timer: 1800,
                     showConfirmButton: false,
                 });
-                cargarMiDescriptivo();
+                cargarMiDescriptivo(idPuestoTramoMio); // se queda en el mismo puesto
             },
             error: function (xhr) {
                 Swal.fire(
@@ -192,4 +245,6 @@ $(window).on("resize", function () {
     });
 });
 
-$(document).ready(cargarMiDescriptivo);
+$(document).ready(function () {
+    cargarMiDescriptivo();
+});

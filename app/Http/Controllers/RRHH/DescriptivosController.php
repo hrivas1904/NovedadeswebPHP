@@ -196,26 +196,51 @@ class DescriptivosController extends Controller
         return response()->json(['message' => $textos[$request->accion]]);
     }
 
-    public function verMiDescriptivo()
+    public function verMiDescriptivo(Request $request)
     {
-        $mi = DB::select('CALL SP_MI_DESCRIPTIVO(?)', [auth()->id()]);
-        $mi = $mi[0] ?? null;
+        $filas = collect(DB::select('CALL SP_MI_DESCRIPTIVO(?)', [auth()->id()]));
 
-        if (!$mi || !$mi->id_descriptivo) {
+        // sin vínculo o sin ningún puesto asignado: una sola fila con la situación
+        $puestos = $filas->filter(fn($f) => $f->id_puesto)->values();
+
+        if ($puestos->isEmpty()) {
             return response()->json([
-                'situacion' => $mi->situacion ?? 'SIN_VINCULO',
-                'puesto'    => $mi->puesto ?? null,
+                'situacion' => $filas->first()->situacion ?? 'SIN_VINCULO',
+                'puesto'    => null,
+                'puestos'   => [],
             ]);
         }
 
-        $descriptivo  = DB::select('CALL SP_VER_DESCRIPTIVO(?, ?)', [$mi->id_descriptivo, auth()->id()]);
-        $competencias = DB::select('CALL SP_VER_DESCRIPTIVO_COMPETENCIAS(?)', [$mi->id_descriptivo]);
+        // puesto a mostrar: el pedido; si no, el primero pendiente; si no, el primero
+        $sel = $puestos->firstWhere('id_puesto_tramo', (int) $request->query('id_puesto_tramo'))
+            ?? $puestos->firstWhere('situacion', 'PENDIENTE')
+            ?? $puestos->first();
+
+        $lista = $puestos->map(fn($p) => [
+            'id_puesto_tramo' => $p->id_puesto_tramo,
+            'puesto'          => $p->puesto,
+            'situacion'       => $p->situacion,
+        ]);
+
+        if (!$sel->id_descriptivo) {
+            return response()->json([
+                'situacion'       => $sel->situacion,
+                'puesto'          => $sel->puesto,
+                'id_puesto_tramo' => $sel->id_puesto_tramo,
+                'puestos'         => $lista,
+            ]);
+        }
+
+        $descriptivo  = DB::select('CALL SP_VER_DESCRIPTIVO(?, ?)', [$sel->id_descriptivo, auth()->id()]);
+        $competencias = DB::select('CALL SP_VER_DESCRIPTIVO_COMPETENCIAS(?)', [$sel->id_descriptivo]);
 
         return response()->json([
-            'situacion'    => $mi->situacion,
-            'signed_at'    => $mi->signed_at,
-            'data'         => $descriptivo[0] ?? null,
-            'competencias' => $competencias,
+            'situacion'       => $sel->situacion,
+            'signed_at'       => $sel->signed_at,
+            'id_puesto_tramo' => $sel->id_puesto_tramo,
+            'puestos'         => $lista,
+            'data'            => $descriptivo[0] ?? null,
+            'competencias'    => $competencias,
         ]);
     }
 

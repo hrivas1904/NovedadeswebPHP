@@ -18,6 +18,7 @@
 
 <div class="d-flex flex-column gap-3">
     <h3 class="tituloVista mb-0">Mi descriptivo</h3>
+    <div class="d-flex flex-wrap gap-2 d-none" id="divPuestosMiDescriptivo"></div>
     <h5 class="text-muted fw-bold mb-0" id="lblNombreRolDescriptivo"></h5>
 
     {{-- estado: sin puesto / pendiente / aceptado --}}

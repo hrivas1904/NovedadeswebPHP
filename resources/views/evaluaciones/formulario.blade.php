@@ -159,7 +159,7 @@
     {{-- ============ ACCIONES (según modo) ============ --}}
     @if ($modo === 'AUTO')
     <div class="d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-outline-secondary" id="btnGuardarAuto">
+        <button type="button" class="btn btn-outline-secondary d-none" id="btnGuardarAuto">
             <i class="fa-solid fa-floppy-disk me-1"></i> Guardar borrador
         </button>
         <button type="button" class="btn btn-primary" id="btnEnviarAuto">
@@ -234,19 +234,23 @@
 </div>
 @endsection
 
+@php
+$eddConfig = [
+'id' => $edd->id,
+'modo' => $modo, // AUTO | SUPERIOR | FIRMA | LECTURA
+'escala' => config('edd.escala'),
+'routes' => [
+'respuestas' => route('rrhh.edd.respuestas', $edd->id),
+'guardar' => route('rrhh.edd.guardar', $edd->id),
+'enviar' => route('rrhh.edd.enviar', $edd->id),
+'firmar' => route('rrhh.edd.firmar', $edd->id),
+],
+];
+@endphp
+
 @push('scripts')
 <script>
-    const EDD = {
-        id:     {{ $edd->id }},
-        modo:   @json($modo),            // AUTO | SUPERIOR | FIRMA | LECTURA
-        escala: @json(config('edd.escala')),
-        routes: {
-            respuestas: @json(route('rrhh.edd.respuestas', $edd->id)),
-            guardar:    @json(route('rrhh.edd.guardar',    $edd->id)),
-            enviar:     @json(route('rrhh.edd.enviar',     $edd->id)),
-            firmar:     @json(route('rrhh.edd.firmar',     $edd->id)),
-        },
-    };
+    const EDD = @json($eddConfig);
 </script>
 <script src="{{ asset('js/evaluaciones/formulario.js') }}"></script>
 @endpush
