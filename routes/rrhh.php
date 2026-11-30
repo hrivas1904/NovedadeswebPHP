@@ -532,6 +532,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/mejores3xGrupo', [VotacionesController::class, 'mejores3xGrupo'])->name('votaciones.mejores3xGrupo');
     Route::get('/listarAsistencias', [VotacionesController::class, 'listarAsistencias'])->name('votaciones.listarAsistencias');
     Route::get('/votaciones/resultadosxGrupo', [VotacionesController::class, 'obtenerResultadosxGrupo'])->name('rrhh.resultadosxGrupo');
+    Route::get('/eventos/exportarConfirmacionesExcel',[VotacionesController::class, 'exportarConfirmacionesExcel'])->name('eventos.exportarConfirmacionesExcel');
 });
 
 Route::middleware(['dashboard.publico'])->group(function () {

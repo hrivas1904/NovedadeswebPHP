@@ -140,6 +140,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <button type="button" class="btn btn-outline-primary mb-2" id="btnExportarConfirmaciones" onclick="exportarConfirmacionesExcel()">
+                    <i class="fa-solid fa-download me-2"></i> Exportar
+                </button>
                 <div class="table-card p-2">
                     <table id="tbAsistencias" class="table table-striped table-hover">
                         <thead></thead>

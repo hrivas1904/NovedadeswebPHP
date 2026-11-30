@@ -18,24 +18,6 @@ function verAsistencia() {
             pageLength: 10,
             order: [[0, "desc"]],
 
-            layout: {
-                topStart: {
-                    buttons: [
-                        {
-                            extend: "excelHtml5",
-                            text: '<i class="bi bi-file-earmark-excel"></i> Exportar Excel',
-                            className: "btn btn-success btn-sm",
-                            title: "Confirmaciones de asistencia",
-                            filename: "Confirmaciones_Asistencia_HP3C",
-                            exportOptions: {
-                                columns: ":visible",
-                                orthogonal: "export",
-                            },
-                        },
-                    ],
-                },
-            },
-
             columns: [
                 {
                     title: "Confirmación",
@@ -196,4 +178,8 @@ function escaparHTML(valor) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
+}
+
+function exportarConfirmacionesExcel() {
+    window.location.href = "/rrhh/eventos/exportarConfirmacionesExcel";
 }

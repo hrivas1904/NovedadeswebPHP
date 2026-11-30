@@ -14,6 +14,10 @@ use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use PhpParser\Node\Expr\FuncCall;
+use Illuminate\Support\Facades\Schema;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class VotacionesController extends Controller
 {
@@ -451,5 +455,238 @@ class VotacionesController extends Controller
                 "mensaje" => "Error al obtener los resultados."
             ], 500);
         }
+    }
+
+    public function exportarConfirmacionesExcel()
+    {
+        $spreadsheet = new Spreadsheet();
+
+        $spreadsheet->getProperties()
+            ->setCreator('HP3C RRHH')
+            ->setTitle('Confirmaciones de Eventos HP3C');
+
+        // Función reutilizable para escribir las hojas
+        $escribirHoja = function (
+            Worksheet $sheet,
+            array $columnas,
+            iterable $registros
+        ) {
+
+            // Encabezados
+            foreach ($columnas as $indice => $columna) {
+                $letra = Coordinate::stringFromColumnIndex($indice + 1);
+
+                $sheet->setCellValue(
+                    $letra . '1',
+                    $columna
+                );
+            }
+
+            // Registros
+            $fila = 2;
+
+            foreach ($registros as $registro) {
+
+                $valores = array_values((array) $registro);
+
+                foreach ($valores as $indice => $valor) {
+
+                    if ($valor === null) {
+                        continue;
+                    }
+
+                    $letra = Coordinate::stringFromColumnIndex($indice + 1);
+                    $celda = $letra . $fila;
+
+                    if (is_int($valor) || is_float($valor)) {
+
+                        $sheet->setCellValue($celda, $valor);
+                    } else {
+
+                        // Preservar DNI, textos y evitar fórmulas
+                        $sheet->setCellValueExplicit(
+                            $celda,
+                            (string) $valor,
+                            DataType::TYPE_STRING
+                        );
+                    }
+                }
+
+                $fila++;
+            }
+
+            $ultimaColumna = Coordinate::stringFromColumnIndex(
+                count($columnas)
+            );
+
+            $rangoEncabezado = "A1:{$ultimaColumna}1";
+
+            // Estilo de encabezados
+            $sheet->getStyle($rangoEncabezado)
+                ->getFont()
+                ->setBold(true)
+                ->getColor()
+                ->setARGB('FFFFFFFF');
+
+            $sheet->getStyle($rangoEncabezado)
+                ->getFill()
+                ->setFillType(Fill::FILL_SOLID)
+                ->getStartColor()
+                ->setARGB('FF00558C');
+
+            // Dimensiones
+            foreach ($columnas as $indice => $columna) {
+                $letra = Coordinate::stringFromColumnIndex($indice + 1);
+
+                $sheet->getColumnDimension($letra)
+                    ->setWidth(25);
+            }
+
+            $sheet->freezePane('A2');
+
+            $sheet->setAutoFilter(
+                "A1:{$ultimaColumna}" . max(1, $fila - 1)
+            );
+        };
+
+        // =====================================================
+        // HOJA 1: DETALLE COMPLETO DE ASISTENTES
+        // =====================================================
+
+        $requerimientos = DB::table('eventos_requerimientos_invitados')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('id_invitado');
+
+        $invitados = DB::table('eventos_invitados as ei')
+            ->leftJoin(
+                'eventos_confirmaciones as ec',
+                'ec.id',
+                '=',
+                'ei.id_confirmacion'
+            )
+            ->select(
+                'ei.id as id_invitado',
+                'ei.id_confirmacion',
+                'ei.invitado',
+                'ei.dni',
+                'ei.sector',
+                'ei.condicion',
+                'ec.fecha_confirmacion',
+                'ec.transporte',
+                'ec.cancion',
+                'ei.created_at as invitado_created_at',
+                'ei.deleted_at as invitado_deleted_at',
+                'ec.created_at as confirmacion_created_at',
+                'ec.deleted_at as confirmacion_deleted_at'
+            )
+            ->orderBy('ei.id_confirmacion')
+            ->orderBy('ei.id')
+            ->get();
+
+        $detalle = $invitados->map(function ($invitado) use ($requerimientos) {
+
+            $requerimientosInvitado = $requerimientos
+                ->get($invitado->id_invitado, collect())
+                ->pluck('requerimiento')
+                ->implode(' | ');
+
+            return [
+                $invitado->id_invitado,
+                $invitado->id_confirmacion,
+                $invitado->invitado,
+                $invitado->dni,
+                $invitado->sector,
+                $invitado->condicion,
+                $invitado->fecha_confirmacion,
+                $invitado->transporte,
+                $invitado->cancion,
+                $requerimientosInvitado,
+                $invitado->invitado_created_at,
+                $invitado->invitado_deleted_at,
+                $invitado->confirmacion_created_at,
+                $invitado->confirmacion_deleted_at
+            ];
+        });
+
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Detalle asistentes');
+
+        $escribirHoja($sheet, [
+            'ID Invitado',
+            'ID Confirmación',
+            'Invitado',
+            'DNI',
+            'Sector',
+            'Condición',
+            'Fecha Confirmación',
+            'Transporte',
+            'Canción',
+            'Requerimientos',
+            'Creado Invitado',
+            'Eliminado Invitado',
+            'Creado Confirmación',
+            'Eliminado Confirmación'
+        ], $detalle);
+
+        $sheet->getColumnDimension('C')->setWidth(38);
+        $sheet->getColumnDimension('J')->setWidth(55);
+
+        // =====================================================
+        // HOJAS 2, 3 Y 4: DATOS ORIGINALES COMPLETOS
+        // =====================================================
+
+        $tablas = [
+            'Confirmaciones' => 'eventos_confirmaciones',
+            'Invitados' => 'eventos_invitados',
+            'Requerimientos' => 'eventos_requerimientos_invitados'
+        ];
+
+        foreach ($tablas as $nombreHoja => $tabla) {
+
+            $columnas = Schema::getColumnListing($tabla);
+
+            $registros = DB::table($tabla)
+                ->orderBy('id')
+                ->get()
+                ->map(function ($registro) use ($columnas) {
+
+                    return array_map(
+                        fn($columna) => $registro->{$columna},
+                        $columnas
+                    );
+                });
+
+            $sheet = $spreadsheet->createSheet();
+            $sheet->setTitle($nombreHoja);
+
+            $escribirHoja(
+                $sheet,
+                $columnas,
+                $registros
+            );
+        }
+
+        // Activar hoja principal
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $nombreArchivo = 'Confirmaciones_Evento_HP3C_' .
+            now()->format('Ymd_His') . '.xlsx';
+
+        return response()->streamDownload(
+            function () use ($spreadsheet) {
+
+                $writer = new Xlsx($spreadsheet);
+                $writer->save('php://output');
+
+                $spreadsheet->disconnectWorksheets();
+            },
+            $nombreArchivo,
+            [
+                'Content-Type' =>
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Cache-Control' => 'no-store'
+            ]
+        );
     }
 }
