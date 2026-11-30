@@ -628,18 +628,32 @@
                                 <div class="card p-3">
                                     <div class="row g-3">
                                         <label class="label-control text-muted fw-bold">PUESTO Y CONDICIONES</label>
-                                        <div class="col-12 col-xl-3">
-                                            <label class="label-control text-muted">Puesto de trabajo</label>
-                                            <select class="form-select" id="selectorPuestoTrabajoLegajo" name="puestoTrabajo" data-campo="id_puesto"></select>
+                                        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+                                            <h6 class="mb-0">Puestos</h6>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" id="btnAgregarPuestoTramo">
+                                                <i class="fa-solid fa-plus"></i> Agregar puesto
+                                            </button>
                                         </div>
-                                        <div class="col-12 col-xl-3">
-                                            <label class="label-control text-muted">Área</label>
-                                            <select class="form-select" id="selectorAreaLegajo" name="idArea" data-campo="id_area"></select>
+                                        <div id="bloqueAgregarPuestoTramo" class="row g-2 align-items-end mb-2 d-none">
+                                            <div class="col-md-4"><select class="form-select form-select-sm" id="nuevoPuestoTramo"></select></div>
+                                            <div class="col-md-3"><select class="form-select form-select-sm" id="nuevaAreaPuestoTramo"></select></div>
+                                            <div class="col-md-2"><select class="form-select form-select-sm" id="nuevoServicioPuestoTramo"></select></div>
+                                            <div class="col-md-2"><input type="date" class="form-control form-control-sm" id="nuevaFechaPuestoTramo"></div>
+                                            <div class="col-md-1"><button type="button" class="btn btn-sm btn-primary w-100" id="btnGuardarPuestoTramo">Guardar</button></div>
                                         </div>
-                                        <div class="col-12 col-xl-3">
-                                            <label class="label-control text-muted">Servicio</label>
-                                            <select class="form-select" id="selectorServicioLegajo" name="idServicio" data-campo="id_servicio"></select>
-                                        </div>
+                                        <table class="table table-sm align-middle" id="tbPuestosLegajo">
+                                            <thead>
+                                                <tr>
+                                                    <th>Puesto</th>
+                                                    <th>Área</th>
+                                                    <th>Servicio</th>
+                                                    <th>Desde</th>
+                                                    <th>Descriptivo</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
                                         <div class="col-12 col-xl-3">
                                             <label class="label-control text-muted">Categoría</label>
                                             <select class="form-select" id="selectorCategoriaLegajo" name="categoria" data-campo="id_categoria"></select>

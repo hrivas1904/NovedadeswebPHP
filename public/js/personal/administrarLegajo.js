@@ -23,6 +23,18 @@ function formatoFechaLegajo(valor) {
     return `${d}/${m}/${a}`;
 }
 
+// fecha de hoy en hora local (toISOString usa UTC y después de las 21 hs da mañana)
+function hoyISO() {
+    const d = new Date();
+    return (
+        d.getFullYear() +
+        "-" +
+        String(d.getMonth() + 1).padStart(2, "0") +
+        "-" +
+        String(d.getDate()).padStart(2, "0")
+    );
+}
+
 function aniosDesde(fecha, hasta) {
     if (!fecha) return "";
     const ini = new Date(String(fecha).substring(0, 10) + "T00:00:00");
@@ -51,6 +63,38 @@ function aplicarValorPendiente($select) {
         if ($select.hasClass("select2-hidden-accessible"))
             $select.trigger("change.select2");
     }
+}
+
+// Llena varios selects con las mismas opciones: carga solo el primero
+// (los selectores admiten un único select) y, cuando termina, copia las
+// opciones al resto y aplica cada data-valor. No dispara change.
+function llenarSelectsIguales($selects, cargador) {
+    if (!$selects.length) return;
+
+    const $primero = $selects.first();
+
+    $(document).one("ajaxStop", function () {
+        const opciones = $primero.html();
+        $selects.each(function (i) {
+            const $s = $(this);
+            if (i > 0) $s.html(opciones);
+            const v = $s.attr("data-valor");
+            if (v !== undefined) $s.val(v);
+        });
+    });
+
+    cargador($primero);
+}
+
+function toastLegajo(titulo, icono = "success") {
+    Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: icono,
+        title: titulo,
+        timer: 1800,
+        showConfirmButton: false,
+    });
 }
 
 /* ---------------------------------------------------------------------
@@ -230,7 +274,7 @@ function llenarModalLegajo(res) {
         aniosDesde(d.fecha_ingreso, d.fecha_egreso),
     );
 
-    // cabecera
+    // cabecera (puesto / área / servicio vienen concatenados si hay más de un puesto)
     $("#legajoTitulo").text(d.colaborador || "");
     $("#legajoNumero").text(
         d.legajo
@@ -267,6 +311,10 @@ function llenarModalLegajo(res) {
     $form.find(".solo-con-legajo").toggleClass("d-none", !d.legajo);
     $("#legajoBloqueBaja").toggleClass("d-none", d.estado !== "BAJA");
 
+    // puestos del tramo: se cargan después en cargarPuestosLegajo()
+    $("#tbPuestosLegajo tbody").empty();
+    cerrarBloqueAgregarPuesto();
+
     // contactos y familiares (editables)
     (res.contactos || []).forEach((c) =>
         agregarFilaContactoLegajo($("#divContactosLegajo"), c),
@@ -275,7 +323,7 @@ function llenarModalLegajo(res) {
         agregarFilaFamiliarLegajo($("#divFamiliaresLegajo"), f),
     );
 
-    // historial (solo lectura)
+    // historial (solo lectura): una fila por puesto de cada tramo
     const $his = $("#legajoTbHistorial").empty();
     (res.tramos || []).forEach((t) => {
         $his.append(
@@ -367,10 +415,7 @@ function cargarSelectoresLegajo(d) {
         }
     });
 
-    // dependencia
-    obtenerPuestosTrabajoActivos($("#selectorPuestoTrabajoLegajo"));
-    obtenerAreasSelector($("#selectorAreaLegajo"));
-    obtenerServiciosSelector($("#selectorServicioLegajo"));
+    // dependencia (puesto, área y servicio ahora van por puesto: ver "Puestos del tramo")
     obtenerCategoriasActivas($("#selectorCategoriaLegajo"));
     obtenerRegimenesActivos(
         $("#selectorRegimenLegajo"),
@@ -406,6 +451,9 @@ function verLegajo(idPersonal) {
         success: function (res) {
             llenarModalLegajo(res);
             cargarSelectoresLegajo(res.data);
+            if (res.data.tipo_vinculo === "DEPENDENCIA" && res.data.id_tramo) {
+                cargarPuestosLegajo();
+            }
         },
         error: function (xhr) {
             const r = xhr.responseJSON || {};
@@ -417,6 +465,301 @@ function verLegajo(idPersonal) {
         },
     });
 }
+
+/* ---------------------------------------------------------------------
+   Puestos del tramo (puestosxtramos)
+   Los campos usan data-campo-pt (no data-campo) y no tienen name:
+   así no los toca el llenado del modal ni viajan en el guardado general.
+   Cada cambio se guarda en el momento.
+   --------------------------------------------------------------------- */
+function cargarPuestosLegajo() {
+    const $tbody = $("#tbPuestosLegajo tbody");
+
+    if (!legajoActual || !$("#hiddenIdTramoLegajo").val()) {
+        $tbody.empty();
+        return;
+    }
+
+    $tbody.html('<tr><td colspan="6" class="text-muted">Cargando...</td></tr>');
+
+    $.ajax({
+        url: "/rrhh/personal/listarPuestosLegajo/" + legajoActual.id_personal,
+        type: "GET",
+        dataType: "json",
+        success: function (res) {
+            const filas = res.data || [];
+            $tbody.empty();
+
+            if (!filas.length) {
+                $tbody.append(
+                    '<tr><td colspan="6" class="text-muted fst-italic">Sin puestos</td></tr>',
+                );
+            }
+            filas.forEach((p) => $tbody.append(filaPuestoLegajo(p)));
+
+            actualizarResumenPuestos(filas);
+
+            // los selects se llenan por AJAX: el valor queda en data-valor
+            // y se aplica cuando terminan las cargas
+            llenarSelectsIguales(
+                $tbody.find(".selector-puesto-pt"),
+                obtenerPuestosTrabajoActivos,
+            );
+            llenarSelectsIguales(
+                $tbody.find(".selector-area-pt"),
+                obtenerAreasSelector,
+            );
+            llenarSelectsIguales(
+                $tbody.find(".selector-servicio-pt"),
+                obtenerServiciosSelector,
+            );
+        },
+        error: function () {
+            $tbody.html(
+                '<tr><td colspan="6" class="text-danger">No se pudieron cargar los puestos.</td></tr>',
+            );
+        },
+    });
+}
+
+function filaPuestoLegajo(p) {
+    const firma = p.id_descriptivo_firmado
+        ? `<span class="badge bg-success">Firmado v${escaparHtml(p.version_firmada)}</span>`
+        : '<span class="badge bg-secondary">Sin firmar</span>';
+
+    // cerrado: solo lectura
+    if (p.estado !== "VIGENTE") {
+        return `
+            <tr class="text-muted">
+                <td>${escaparHtml(p.puesto)}</td>
+                <td>${escaparHtml(p.area || "—")}</td>
+                <td>${escaparHtml(p.servicio || "—")}</td>
+                <td>${formatoFechaLegajo(p.fecha_desde)} – ${formatoFechaLegajo(p.fecha_hasta)}</td>
+                <td>${firma}</td>
+                <td></td>
+            </tr>`;
+    }
+
+    return `
+        <tr data-id="${escaparHtml(p.id_puesto_tramo)}">
+            <td>
+                <select class="form-select form-select-sm selector-puesto-pt"
+                    data-campo-pt="puesto" data-valor="${escaparHtml(p.id_puesto ?? "")}"></select>
+            </td>
+            <td>
+                <select class="form-select form-select-sm selector-area-pt"
+                    data-campo-pt="area" data-valor="${escaparHtml(p.id_area ?? "")}"></select>
+            </td>
+            <td>
+                <select class="form-select form-select-sm selector-servicio-pt"
+                    data-campo-pt="servicio" data-valor="${escaparHtml(p.id_servicio ?? "")}"></select>
+            </td>
+            <td>
+                <input type="date" class="form-control form-control-sm"
+                    data-campo-pt="fecha_desde" value="${String(p.fecha_desde || "").substring(0, 10)}">
+            </td>
+            <td>${firma}</td>
+            <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-warning btn-cerrar-puesto-tramo" title="Cerrar puesto">
+                    <i class="fa-solid fa-calendar-xmark"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger btn-quitar-puesto-tramo" title="Quitar (cargado por error)">
+                    <i class="fa-regular fa-trash-can"></i>
+                </button>
+            </td>
+        </tr>`;
+}
+
+// cabecera del legajo con los puestos vigentes
+function actualizarResumenPuestos(filas) {
+    const vigentes = filas.filter((p) => p.estado === "VIGENTE");
+    const unicos = (lista) => [...new Set(lista.filter(Boolean))].join(" / ");
+
+    $("#legajoResumen").text(
+        [
+            unicos(vigentes.map((p) => p.puesto)),
+            unicos(vigentes.map((p) => p.area)),
+            unicos(vigentes.map((p) => p.servicio)),
+        ]
+            .filter(Boolean)
+            .join(" · "),
+    );
+}
+
+function despuesDeCambiarPuestos() {
+    cargarPuestosLegajo();
+    if (typeof tablaPersonal !== "undefined")
+        tablaPersonal.ajax.reload(null, false);
+}
+
+// guardado al cambiar un campo del puesto
+$(document).on("change", "#tbPuestosLegajo [data-campo-pt]", function () {
+    const $el = $(this);
+
+    $.ajax({
+        url: "/rrhh/personal/actualizarCampoPuestoTramo",
+        type: "POST",
+        dataType: "json",
+        data: {
+            id: $el.closest("tr").data("id"),
+            campo: $el.data("campo-pt"),
+            valor: $el.val(),
+            _token: $('meta[name="csrf-token"]').attr("content"),
+        },
+        success: function (res) {
+            toastLegajo(
+                res.servicio_limpiado
+                    ? "Guardado. Se quitó el servicio por no pertenecer al área."
+                    : "Cambio guardado",
+            );
+            despuesDeCambiarPuestos();
+        },
+        error: function (xhr) {
+            Swal.fire(
+                "No se guardó",
+                (xhr.responseJSON || {}).mensaje ||
+                    "Error al guardar el cambio.",
+                "error",
+            );
+            cargarPuestosLegajo(); // vuelve a lo que hay en la base
+        },
+    });
+});
+
+// agregar puesto
+function cerrarBloqueAgregarPuesto() {
+    const $bloque = $("#bloqueAgregarPuestoTramo").addClass("d-none");
+    $bloque.find("select").val("").trigger("change.select2");
+    $bloque.find("input").val("");
+}
+
+$(document).on("click", "#btnAgregarPuestoTramo", function () {
+    const $bloque = $("#bloqueAgregarPuestoTramo");
+
+    if (!$bloque.hasClass("d-none")) {
+        cerrarBloqueAgregarPuesto();
+        return;
+    }
+
+    $bloque.removeClass("d-none");
+    obtenerPuestosTrabajoActivos($("#nuevoPuestoTramo"));
+    obtenerAreasSelector($("#nuevaAreaPuestoTramo"));
+    obtenerServiciosSelector($("#nuevoServicioPuestoTramo"));
+    $("#nuevaFechaPuestoTramo").val(hoyISO());
+});
+
+$(document).on("click", "#btnGuardarPuestoTramo", function () {
+    const $btn = $(this).prop("disabled", true);
+
+    $.ajax({
+        url: "/rrhh/personal/agregarPuestoTramo",
+        type: "POST",
+        dataType: "json",
+        data: {
+            id_tramo: $("#hiddenIdTramoLegajo").val(),
+            id_puesto: $("#nuevoPuestoTramo").val(),
+            id_area: $("#nuevaAreaPuestoTramo").val(),
+            id_servicio: $("#nuevoServicioPuestoTramo").val(),
+            fecha_desde: $("#nuevaFechaPuestoTramo").val(),
+            _token: $('meta[name="csrf-token"]').attr("content"),
+        },
+        success: function (res) {
+            toastLegajo(res.mensaje || "Puesto agregado");
+            cerrarBloqueAgregarPuesto();
+            despuesDeCambiarPuestos();
+        },
+        error: function (xhr) {
+            const r = xhr.responseJSON || {};
+            Swal.fire(
+                "No se agregó",
+                r.mensaje ||
+                    (r.errors
+                        ? Object.values(r.errors)[0][0]
+                        : "Error al guardar."),
+                "error",
+            );
+        },
+        complete: function () {
+            $btn.prop("disabled", false);
+        },
+    });
+});
+
+// cerrar puesto (queda en el historial)
+$(document).on("click", ".btn-cerrar-puesto-tramo", function () {
+    const id = $(this).closest("tr").data("id");
+
+    Swal.fire({
+        title: "Cerrar puesto",
+        text: "¿Hasta qué fecha ocupó este puesto?",
+        input: "date",
+        inputValue: hoyISO(),
+        showCancelButton: true,
+        confirmButtonText: "Cerrar puesto",
+        cancelButtonText: "Cancelar",
+    }).then(function (r) {
+        if (!r.isConfirmed) return;
+
+        $.ajax({
+            url: "/rrhh/personal/cerrarPuestoTramo",
+            type: "POST",
+            dataType: "json",
+            data: {
+                id: id,
+                fecha_hasta: r.value,
+                _token: $('meta[name="csrf-token"]').attr("content"),
+            },
+            success: function (res) {
+                toastLegajo(res.mensaje || "Puesto cerrado");
+                despuesDeCambiarPuestos();
+            },
+            error: function (xhr) {
+                Swal.fire(
+                    "No se cerró",
+                    (xhr.responseJSON || {}).mensaje || "Error al guardar.",
+                    "error",
+                );
+            },
+        });
+    });
+});
+
+// quitar puesto cargado por error
+$(document).on("click", ".btn-quitar-puesto-tramo", function () {
+    const id = $(this).closest("tr").data("id");
+
+    Swal.fire({
+        title: "¿Quitar este puesto?",
+        text: "Usalo solo si se cargó por error. Si el colaborador dejó el puesto, cerralo.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Quitar",
+        cancelButtonText: "Cancelar",
+    }).then(function (r) {
+        if (!r.isConfirmed) return;
+
+        $.ajax({
+            url: "/rrhh/personal/quitarPuestoTramo",
+            type: "POST",
+            dataType: "json",
+            data: {
+                id: id,
+                _token: $('meta[name="csrf-token"]').attr("content"),
+            },
+            success: function (res) {
+                toastLegajo(res.mensaje || "Puesto quitado");
+                despuesDeCambiarPuestos();
+            },
+            error: function (xhr) {
+                Swal.fire(
+                    "No se quitó",
+                    (xhr.responseJSON || {}).mensaje || "Error al guardar.",
+                    "error",
+                );
+            },
+        });
+    });
+});
 
 /* ---------------------------------------------------------------------
    Novedades
@@ -488,7 +831,8 @@ $(document).on("shown.bs.tab", "#tabBtnNovedadesLegajo", function () {
 $(document).on("change", ".filtro-novedades-legajo", cargarNovedadesLegajo);
 
 /* ---------------------------------------------------------------------
-   Guardado: se implementa con la edición
+   Guardado general del legajo
+   (puesto, área y servicio ya no viajan acá: se guardan por puesto)
    --------------------------------------------------------------------- */
 
 $(document).on("submit", "#formLegajo", function (e) {
@@ -536,66 +880,6 @@ $(document).on("submit", "#formLegajo", function (e) {
         },
         complete: function () {
             $btn.prop("disabled", false);
-        },
-    });
-});
-
-// asignar puesto: se guarda apenas se elige
-$(document).on("change", "#selectorPuestoTrabajoLegajo", function () {
-    const $sel = $(this);
-    const anterior = $sel.attr("data-valor") || "";
-    const nuevo = $sel.val() || "";
-    const idTramo = $("#hiddenIdTramoLegajo").val();
-
-    if (!idTramo || nuevo === anterior) return;
-
-    $sel.prop("disabled", true);
-
-    $.ajax({
-        url: "/rrhh/personal/asignarPuestoTramo",
-        type: "POST",
-        dataType: "json",
-        data: {
-            idTramo: idTramo,
-            idPuesto: nuevo || null,
-            _token: $('meta[name="csrf-token"]').attr("content"),
-        },
-        success: function () {
-            $sel.attr("data-valor", nuevo);
-            const texto = nuevo
-                ? $sel.find("option:selected").text().trim()
-                : "";
-            $("#legajoResumen").text(
-                [
-                    texto,
-                    $("#selectorAreaLegajo option:selected").text().trim(),
-                    $("#selectorServicioLegajo option:selected").text().trim(),
-                ]
-                    .filter((t) => t && !t.startsWith("Seleccione"))
-                    .join(" · "),
-            );
-            Swal.fire({
-                toast: true,
-                position: "top-end",
-                icon: "success",
-                title: "Puesto asignado",
-                timer: 1500,
-                showConfirmButton: false,
-            });
-            if (typeof tablaPersonal !== "undefined")
-                tablaPersonal.ajax.reload(null, false);
-        },
-        error: function (xhr) {
-            $sel.val(anterior); // vuelve al puesto que tenía
-            const r = xhr.responseJSON || {};
-            Swal.fire(
-                "Error",
-                r.message || "No se pudo asignar el puesto.",
-                "error",
-            );
-        },
-        complete: function () {
-            $sel.prop("disabled", false);
         },
     });
 });

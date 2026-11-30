@@ -2426,4 +2426,119 @@ class PersonalController extends Controller
             'servicio_limpiado' => $servicioLimpiado,
         ]);
     }
+
+    private function errorSpPuestoTramo(QueryException $e, string $contexto, string $mensaje)
+    {
+        if (($e->errorInfo[0] ?? null) === '45000') {
+            return response()->json(['mensaje' => $e->errorInfo[2]], 422);
+        }
+        Log::error($contexto, ['error' => $e->getMessage()]);
+        return response()->json(['mensaje' => $mensaje], 500);
+    }
+
+    private function auditoria(Request $request): array
+    {
+        return [auth()->id(), $request->ip(), substr($request->userAgent() ?? '', 0, 512)];
+    }
+
+    public function listarPuestosLegajo($id_personal)
+    {
+        $data = DB::select('CALL SP_VER_LEGAJO_PUESTOS(?)', [(int) $id_personal]);
+        return response()->json(['data' => $data]);
+    }
+
+    public function agregarPuestoTramo(Request $request)
+    {
+        // mismo chequeo de permisos que la edición del legajo
+        $request->validate([
+            'id_tramo'    => 'required|integer',
+            'id_puesto'   => 'required|integer',
+            'id_area'     => 'required|integer',
+            'id_servicio' => 'nullable|integer',
+            'fecha_desde' => 'nullable|date',
+        ]);
+
+        try {
+            $id = DB::transaction(function () use ($request) {
+                DB::statement(
+                    'CALL SP_AGREGAR_PUESTO_TRAMO(?, ?, ?, ?, ?, ?, ?, ?, @id_pt)',
+                    array_merge([
+                        (int) $request->id_tramo,
+                        (int) $request->id_puesto,
+                        (int) $request->id_area,
+                        $request->filled('id_servicio') ? (int) $request->id_servicio : null,
+                        $request->input('fecha_desde') ?: null,
+                    ], $this->auditoria($request))
+                );
+                return (int) DB::selectOne('SELECT @id_pt AS id')->id;
+            });
+
+            return response()->json(['ok' => true, 'id' => $id, 'mensaje' => 'Puesto agregado.']);
+        } catch (QueryException $e) {
+            return $this->errorSp($e, 'agregarPuestoTramo', 'No se pudo agregar el puesto.');
+        }
+    }
+
+    public function actualizarCampoPuestoTramo(Request $request)
+    {
+        $request->validate([
+            'id'    => 'required|integer',
+            'campo' => 'required|in:puesto,area,servicio,fecha_desde',
+            'valor' => 'nullable|string|max:255',
+        ]);
+
+        $columna = [
+            'puesto'      => 'id_puesto',
+            'area'        => 'id_area',
+            'servicio'    => 'id_servicio',
+            'fecha_desde' => 'fecha_desde',
+        ][$request->campo];
+
+        try {
+            $limpiado = DB::transaction(function () use ($request, $columna) {
+                DB::statement(
+                    'CALL SP_ACTUALIZAR_CAMPO_PUESTO_TRAMO(?, ?, ?, ?, ?, ?, @limpiado)',
+                    array_merge([(int) $request->id, $columna, $request->valor], $this->auditoria($request))
+                );
+                return (int) DB::selectOne('SELECT @limpiado AS l')->l;
+            });
+
+            return response()->json(['ok' => true, 'servicio_limpiado' => $limpiado]);
+        } catch (QueryException $e) {
+            return $this->errorSp($e, 'actualizarCampoPuestoTramo', 'No se pudo guardar el cambio.');
+        }
+    }
+
+    public function cerrarPuestoTramo(Request $request)
+    {
+        $request->validate([
+            'id'          => 'required|integer',
+            'fecha_hasta' => 'nullable|date',
+        ]);
+
+        try {
+            DB::transaction(fn() => DB::statement(
+                'CALL SP_CERRAR_PUESTO_TRAMO(?, ?, ?, ?, ?)',
+                array_merge([(int) $request->id, $request->input('fecha_hasta') ?: null], $this->auditoria($request))
+            ));
+            return response()->json(['ok' => true, 'mensaje' => 'Puesto cerrado.']);
+        } catch (QueryException $e) {
+            return $this->errorSp($e, 'cerrarPuestoTramo', 'No se pudo cerrar el puesto.');
+        }
+    }
+
+    public function quitarPuestoTramo(Request $request)
+    {
+        $request->validate(['id' => 'required|integer']);
+
+        try {
+            DB::transaction(fn() => DB::statement(
+                'CALL SP_QUITAR_PUESTO_TRAMO(?, ?, ?, ?)',
+                array_merge([(int) $request->id], $this->auditoria($request))
+            ));
+            return response()->json(['ok' => true, 'mensaje' => 'Puesto quitado.']);
+        } catch (QueryException $e) {
+            return $this->errorSp($e, 'quitarPuestoTramo', 'No se pudo quitar el puesto.');
+        }
+    }
 }

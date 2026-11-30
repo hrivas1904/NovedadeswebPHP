@@ -421,6 +421,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/puestos/guardarPuesto', [ParametrosController::class, 'guardarPuesto']);
     Route::post('/puestos/actualizarCampoPuesto', [ParametrosController::class, 'actualizarCampoPuesto']);
 
+    Route::get('/personal/listarPuestosLegajo/{id_personal}', [PersonalController::class, 'listarPuestosLegajo'])->name('personal.listarPuestosLegajo');
+    Route::post('/personal/agregarPuestoTramo',         [PersonalController::class, 'agregarPuestoTramo'])->name('personal.agregarPuestoTramo');
+    Route::post('/personal/actualizarCampoPuestoTramo', [PersonalController::class, 'actualizarCampoPuestoTramo'])->name('personal.actualizarCampoPuestoTramo');
+    Route::post('/personal/cerrarPuestoTramo',          [PersonalController::class, 'cerrarPuestoTramo'])->name('personal.cerrarPuestoTramo');
+    Route::post('/personal/quitarPuestoTramo',          [PersonalController::class, 'quitarPuestoTramo'])->name('personal.quitarPuestoTramo');
+
     //CRONOGRAMAS DE TRABAJO
     Route::get('/cronogramaTrabajo', [CronogramaController::class, 'viewCronograma'])->name('cronogramaTrabajo');
     Route::get('/cronogramaAreas', [CronogramaController::class, 'viewCronogramaAreas'])->name('viewCronogramaAreas');
