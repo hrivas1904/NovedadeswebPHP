@@ -359,6 +359,22 @@
                         </li>
                         @endcan
 
+                        @can('acceder-sistemas')
+                        <li class="nav-section-title section-administracion"><span class="section-dot"></span>Sistemas</li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('sistemas.certificados.index') }}">
+                                <i class="fa-brands fa-expeditedssl"></i>
+                                <span class="link-text">Certificados SSL</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('sistemas.traceo.index') }}">
+                                <i class="fa-solid fa-shuffle"></i>
+                                <span class="link-text">Traceo telefónico</span>
+                            </a>
+                        </li>
+                        @endcan
+
                         <!-- ===== SECCIÓN: AJUSTES ===== -->
                         @if (Auth::user()->rol === 'Administrador/a')
                         <li class="nav-section-title section-ajustes"><span class="section-dot"></span>USUARIOS Y PERMISOS</li>
