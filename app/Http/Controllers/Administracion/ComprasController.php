@@ -13,6 +13,7 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use App\Models\PedidoCompra;
+use App\Services\Compras\NotificacionPedidoCompraService;
 
 class ComprasController extends Controller
 {
@@ -62,28 +63,27 @@ class ComprasController extends Controller
         return response()->json($productos);
     }
 
-
     public function guardarPedido(Request $request)
     {
         $request->validate([
-            'fecha'                   => ['required', 'date'],
-            'prioridad'               => ['required'],
-            'centro_costo_id'         => ['nullable', 'integer', 'exists:centros_costo,id'],
-            'proveedor_id'            => ['nullable', 'integer', 'exists:proveedores,id'],
-            'descripcion'             => ['nullable', 'string'],
+            'fecha'                      => ['required', 'date'],
+            'prioridad'                  => ['required'],
+            'centro_costo_id'            => ['nullable', 'integer', 'exists:centros_costo,id'],
+            'proveedor_id'               => ['nullable', 'integer', 'exists:proveedores,id'],
+            'descripcion'                => ['nullable', 'string'],
 
-            'detalle'                 => ['required', 'array', 'min:1'],
-            'detalle.*.producto_id'   => ['required', 'integer', 'exists:productos,id'],
-            'detalle.*.cantidad'      => ['required', 'numeric', 'min:0.01'],
-            'detalle.*.precio'        => ['nullable', 'numeric', 'min:0'],
+            'detalle'                    => ['required', 'array', 'min:1'],
+            'detalle.*.producto_id'      => ['required', 'integer', 'exists:productos,id'],
+            'detalle.*.cantidad'         => ['required', 'numeric', 'min:0.01'],
+            'detalle.*.precio'           => ['nullable', 'numeric', 'min:0'],
             'detalle.*.descripcion_item' => ['nullable', 'string'],
 
-            'adjuntos'                => ['nullable', 'array'],
-            'adjuntos.*'              => ['file', 'max:3072', 'mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,doc,docx'],
+            'adjuntos'                   => ['nullable', 'array'],
+            'adjuntos.*'                 => ['file', 'max:3072', 'mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,doc,docx'],
 
-            'moneda'                  => ['required', 'in:ARS,USD,EUR'],
-            'cotizacion_usd'          => ['required_if:moneda,USD', 'nullable', 'numeric', 'gt:0'],
-            'fecha_cotizacion'        => ['required_if:moneda,USD', 'nullable', 'date'],
+            'moneda'                     => ['required', 'in:ARS,USD,EUR'],
+            'cotizacion_usd'             => ['required_if:moneda,USD', 'nullable', 'numeric', 'gt:0'],
+            'fecha_cotizacion'           => ['required_if:moneda,USD', 'nullable', 'date'],
         ]);
 
         DB::beginTransaction();
@@ -92,7 +92,7 @@ class ComprasController extends Controller
 
         try {
 
-            // Cotización únicamente para pedidos USD
+            // COTIZACIÓN ÚNICAMENTE PARA PEDIDOS USD
             $cotizacion = $request->moneda === 'USD'
                 ? $request->cotizacion_usd
                 : null;
@@ -173,19 +173,17 @@ class ComprasController extends Controller
                 ]
             );
 
+            // CONFIRMAR TRANSACCIÓN
             DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'pedido_id' => $pedidoId
-            ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
 
             DB::rollBack();
 
-            // Limpiar archivos almacenados si falla la operación
+            // LIMPIAR ARCHIVOS ALMACENADOS SI FALLA LA OPERACIÓN
             foreach ($archivosGuardados as $path) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+
+                \Illuminate\Support\Facades\Storage::disk('public')
+                    ->delete($path);
             }
 
             return response()->json([
@@ -193,9 +191,31 @@ class ComprasController extends Controller
                 'mensaje' => $e->getMessage()
             ], 500);
         }
+
+        // ENVIAR NOTIFICACIONES POR CORREO ELECTRÓNICO
+        try {
+
+            NotificacionPedidoCompraService::pedidoRegistrado(
+                (int) $pedidoId
+            );
+        } catch (\Throwable $e) {
+
+            \Illuminate\Support\Facades\Log::error(
+                'Error al notificar el registro de un pedido de compra',
+                [
+                    'pedido_id' => $pedidoId,
+                    'usuario_id' => Auth::id(),
+                    'error' => $e->getMessage()
+                ]
+            );
+        }
+
+        // RESPUESTA EXITOSA
+        return response()->json([
+            'success' => true,
+            'pedido_id' => $pedidoId
+        ]);
     }
-
-
 
     public function actualizarPedido(Request $request, $id)
     {
@@ -424,13 +444,20 @@ class ComprasController extends Controller
 
     public function aprobarPedido(Request $request)
     {
-        DB::statement(
-            "CALL SP_APROBAR_PEDIDO_COMPRA(?, ?, ?)",
-            [
-                Auth::id(),
-                $request->id,
-                $request->requiereGerente
-            ]
+        DB::transaction(function () use ($request) {
+
+            DB::statement(
+                "CALL SP_APROBAR_PEDIDO_COMPRA(?, ?, ?)",
+                [
+                    Auth::id(),
+                    $request->id,
+                    $request->requiereGerente
+                ]
+            );
+        });
+
+        NotificacionPedidoCompraService::pedidoAprobado(
+            (int) $request->id
         );
 
         return response()->json([
@@ -442,16 +469,27 @@ class ComprasController extends Controller
     {
         $request->validate([
             'id' => ['required', 'integer'],
-            'motivoRechazo' => ['nullable', 'string', 'max:1000'],
+            'motivoRechazo' => [
+                'nullable',
+                'string',
+                'max:1000'
+            ],
         ]);
 
-        DB::statement(
-            "CALL SP_RECHAZAR_PEDIDO_COMPRA(?,?,?)",
-            [
-                Auth::id(),
-                $request->id,
-                $request->motivoRechazo ?: null
-            ]
+        DB::transaction(function () use ($request) {
+
+            DB::statement(
+                "CALL SP_RECHAZAR_PEDIDO_COMPRA(?,?,?)",
+                [
+                    Auth::id(),
+                    $request->id,
+                    $request->motivoRechazo ?: null
+                ]
+            );
+        });
+
+        NotificacionPedidoCompraService::pedidoRechazado(
+            (int) $request->id
         );
 
         return response()->json([
@@ -632,12 +670,19 @@ class ComprasController extends Controller
 
     public function aprobarPedidoGerente(Request $request)
     {
-        DB::statement(
-            "CALL SP_APROBACION_GERENTE_PEDIDO_COMPRA(?,?)",
-            [
-                Auth::id(),
-                $request->id
-            ]
+        DB::transaction(function () use ($request) {
+
+            DB::statement(
+                "CALL SP_APROBACION_GERENTE_PEDIDO_COMPRA(?,?)",
+                [
+                    Auth::id(),
+                    $request->id
+                ]
+            );
+        });
+
+        NotificacionPedidoCompraService::pedidoAprobadoGerente(
+            (int) $request->id
         );
 
         return response()->json([

@@ -16,6 +16,10 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    'test_mode' => env('MAIL_TEST_MODE', false),
+
+    'test_address' => env('MAIL_TEST_ADDRESS'),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations
