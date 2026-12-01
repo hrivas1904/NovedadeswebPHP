@@ -25,11 +25,11 @@
     <div class="d-flex justify-content-between align-items-center">
         <h3 class="tituloVista">Monitoreo certificados SSL/TLS</h3>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
+            <span class="badge bg-light text-dark border px-3 py-2 fw-normal fs-6">
                 <i class="fa-regular fa-calendar-check me-2"></i>
                 Última verificación: <span id="lblUltVerif"> - </span>
             </span>
-            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-3 py-2">
+            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-3 py-2 fs-6">
                 <i class="fa-solid fa-circle-check me-2"></i>
                 <span id="lblMonitAut"> Monitoreo automático activo </span>
             </span>
@@ -98,7 +98,7 @@
         </div>
 
         <div class="table-card">
-            <table class="table table-striped table-hover">
+            <table id="tbCertificados" class="table table-striped table-hover">
                 <thead>
                     <tr>
                         <th>Sistema</th>
