@@ -1460,7 +1460,7 @@ class PersonalController extends Controller
                 'success' => false,
                 'mensaje' => 'Error al depositar',
                 'error' => $e->getMessage()
-            ]);f
+            ]);
         }
     }
 
