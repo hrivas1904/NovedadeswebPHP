@@ -2,95 +2,142 @@
 
 namespace App\Console\Commands;
 
+use App\Services\SSL\MonitoreoSSLService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use App\Services\SSL\MonitoreoSSLService;
+use Illuminate\Support\Facades\Log;
 
 class VerificarCertificadosSSL extends Command
 {
     protected $signature = 'ssl:verificar
-                            {id? : ID del sistema a verificar}';
+        {id? : ID del sistema}
+        {--automatico : Registra la ejecución programada}';
 
-    protected $description = 'Verifica los certificados SSL/TLS de los sistemas activos';
+    protected $description = 'Verifica certificados SSL/TLS';
 
-    public function handle(
-        MonitoreoSSLService $monitor
-    ): int {
-
+    public function handle(MonitoreoSSLService $monitor): int
+    {
         $idSistema = $this->argument('id');
+        $automatico = (bool) $this->option('automatico');
 
-        $query = DB::table('sistemas')
-            ->where('estado', 1)
-            ->whereNull('deleted_at');
-
-        if ($idSistema !== null) {
-
-            $query->where('id', $idSistema);
-        }
-
-        $sistemas = $query
-            ->orderBy('id')
-            ->get();
-
-        if ($sistemas->isEmpty()) {
-
-            $this->warn(
-                'No se encontraron sistemas activos para verificar.'
-            );
-
-            return self::SUCCESS;
-        }
-
+        $idEjecucion = null;
         $correctos = 0;
         $errores = 0;
+        $total = 0;
+        $mensajeError = null;
 
-        foreach ($sistemas as $sistema) {
+        try {
+            // Registrar inicio solamente para ejecuciones automáticas.
+            if ($automatico) {
+                $idEjecucion = DB::table(
+                    'ssl_ejecuciones_automaticas'
+                )->insertGetId([
+                    'fecha_inicio' => now('UTC'),
+                    'estado' => 'EJECUTANDO',
+                    'created_at' => now('UTC'),
+                ]);
+            }
 
-            $this->line(
-                "Verificando: {$sistema->nombre}"
-            );
+            $query = DB::table('sistemas')
+                ->where('estado', 1)
+                ->whereNull('deleted_at');
 
-            try {
+            if ($idSistema !== null) {
+                $query->where('id', (int) $idSistema);
+            }
 
-                $resultado = $monitor->verificarSistema(
-                    $sistema->id
+            $sistemas = $query->orderBy('id')->get();
+            $total = $sistemas->count();
+
+            if ($total === 0) {
+                $this->warn('No hay sistemas para verificar.');
+            }
+
+            foreach ($sistemas as $sistema) {
+                $this->line(
+                    "Verificando: {$sistema->nombre}"
                 );
 
-                if (
-                    $resultado['success'] &&
-                    $resultado['resultado']['resultado'] === 'CORRECTO'
-                ) {
-
-                    $correctos++;
-
-                    $this->info(
-                        "OK - {$sistema->dominio}"
+                try {
+                    $resultado = $monitor->verificarSistema(
+                        $sistema->id
                     );
-                } else {
 
+                    $valido = $resultado['success']
+                        && (
+                            $resultado['resultado']['resultado']
+                            ?? null
+                        ) === 'CORRECTO';
+
+                    if ($valido) {
+                        $correctos++;
+                        $this->info(
+                            "OK - {$sistema->dominio}"
+                        );
+                    } else {
+                        $errores++;
+
+                        $this->error(
+                            "ERROR - {$sistema->dominio}"
+                        );
+                    }
+                } catch (\Throwable $e) {
                     $errores++;
+
+                    Log::error('Error monitoreo SSL', [
+                        'id_sistema' => $sistema->id,
+                        'error' => $e->getMessage(),
+                    ]);
 
                     $this->error(
                         "ERROR - {$sistema->dominio}"
                     );
                 }
+            }
+        } catch (\Throwable $e) {
+            $mensajeError = $e->getMessage();
+
+            Log::error('Error general monitoreo SSL', [
+                'error' => $mensajeError,
+            ]);
+
+            $this->error($mensajeError);
+        }
+
+        $exitoso = $mensajeError === null
+            && $total > 0
+            && $errores === 0;
+
+        if ($automatico && $idEjecucion !== null) {
+            try {
+                DB::table('ssl_ejecuciones_automaticas')
+                    ->where('id', $idEjecucion)
+                    ->update([
+                        'fecha_fin' => now('UTC'),
+                        'estado' => $exitoso
+                            ? 'FINALIZADO'
+                            : 'ERROR',
+                        'total_sistemas' => $total,
+                        'verificaciones_correctas' => $correctos,
+                        'verificaciones_error' => $errores,
+                        'mensaje_error' => $mensajeError,
+                    ]);
             } catch (\Throwable $e) {
-
-                $errores++;
-
-                $this->error(
-                    "ERROR - {$sistema->dominio}: {$e->getMessage()}"
+                Log::error(
+                    'No se pudo cerrar ejecución SSL',
+                    ['error' => $e->getMessage()]
                 );
+
+                return self::FAILURE;
             }
         }
 
-        $this->newLine();
-
         $this->info(
-            "Verificación finalizada. Correctos: {$correctos} | Errores: {$errores}"
+            "Finalizado. Correctos: {$correctos} | "
+                . "Errores: {$errores}"
         );
 
-        return $errores === 0
+        return $exitoso
             ? self::SUCCESS
             : self::FAILURE;
     }

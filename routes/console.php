@@ -25,3 +25,8 @@ Schedule::call(function () {
     ->name('zkteco:sincronizacion-automatica')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+Schedule::command('ssl:verificar --automatico')
+    ->dailyAt('07:00')
+    ->timezone('America/Argentina/Salta')
+    ->withoutOverlapping(60);

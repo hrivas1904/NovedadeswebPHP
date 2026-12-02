@@ -12,7 +12,7 @@ $(document).ready(function () {
             },
             dataSrc: "data",
         },
-
+        dom:"tir",
         columns: [
             {
                 data: "sistema",
@@ -154,34 +154,12 @@ $(document).ready(function () {
 
                     return `
                         <div class="d-flex justify-content-center gap-1">
-
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-outline-primary btn-ver-certificado"
-                                data-id="${data}"
-                                title="Ver certificado"
-                            >
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-ver-certificado" data-id="${data}" title="Ver certificado">
                                 <i class="fa-solid fa-eye"></i>
                             </button>
-
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-outline-secondary btn-verificar-certificado"
-                                data-id="${data}"
-                                title="Verificar ahora"
-                            >
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-verificar-certificado" data-id="${data}" title="Verificar ahora">
                                 <i class="fa-solid fa-rotate"></i>
                             </button>
-
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-outline-secondary btn-editar-sistema"
-                                data-id="${data}"
-                                title="Editar sistema"
-                            >
-                                <i class="fa-solid fa-pen"></i>
-                            </button>
-
                         </div>
                     `;
                 },
@@ -197,7 +175,6 @@ $(document).ready(function () {
         scrollCollapse: true,
         autoWidth: true,
         paging: false,
-
         order: [],
     });
 });
