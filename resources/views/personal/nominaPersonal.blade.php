@@ -76,19 +76,25 @@
                         <span>Estados</span>
                         <i class="fa fa-chevron-down"></i>
                     </div>
+
                     <div class="filtro-body" id="listaEstados">
                         <label class="filtro-item">
-                            <input type="radio" name="estado" class="radio-estado" value="">
+                            <input type="checkbox" name="estado" class="radio-estado" value="">
                             TODOS
                         </label>
 
                         <label class="filtro-item">
-                            <input type="radio" name="estado" class="radio-estado" value="ACTIVO" checked>
+                            <input type="checkbox" name="estado" class="radio-estado" value="ACTIVO" checked>
                             ACTIVOS
                         </label>
 
                         <label class="filtro-item">
-                            <input type="radio" name="estado" class="radio-estado" value="DE BAJA">
+                            <input type="checkbox" name="estado" class="radio-estado" value="PERIODO DE PRUEBA" checked>
+                            PERIODO DE PRUEBA
+                        </label>
+
+                        <label class="filtro-item">
+                            <input type="checkbox" name="estado" class="radio-estado" value="BAJA">
                             DE BAJA
                         </label>
                     </div>
@@ -536,6 +542,9 @@
                                             <label class="text-muted">Banco</label>
                                             <select class="form-select" id="selectBanco">
                                                 <option value="">Seleccione banco</option>
+                                                <option value="Macro">Macro</option>
+                                                <option value="Francés">Francés</option>
+                                                <option value="Nación">Nación</option>
                                             </select>
                                         </div>
                                         <div class="col-12 col-xl-3">

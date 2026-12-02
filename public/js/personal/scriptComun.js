@@ -11,8 +11,7 @@ function getScrollY() {
 $("#btnExportExcel").on("click", function () {
     let filtros = {
         area_id:
-            USER_ROLE !== "Administrador/a" &&
-            USER_ROLE !== "Coordinador/a L2"
+            USER_ROLE !== "Administrador/a" && USER_ROLE !== "Coordinador/a L2"
                 ? USER_AREA_ID
                 : getAreasSeleccionadas().join(",") || null,
 
@@ -30,7 +29,7 @@ $("#btnExportExcel").on("click", function () {
 
     window.open(
         "/rrhh/personal/exportarListaColabDatatable?" + $.param(filtros),
-        "_blank"
+        "_blank",
     );
 });
 
@@ -204,8 +203,29 @@ function getConveniosSeleccionados() {
 }
 
 function getEstadosSeleccionado() {
-    return $(".radio-estado:checked").val() || null;
+    if ($('.radio-estado[value=""]').is(":checked")) {
+        return null;
+    }
+
+    const estados = $(".radio-estado:checked")
+        .map(function () {
+            return this.value;
+        })
+        .get()
+        .filter((v) => v !== "");
+
+    return estados.length ? estados.join(",") : null;
 }
+
+$(document).on("change", ".radio-estado", function () {
+    if (this.value === "" && this.checked) {
+        // tildó TODOS → destildar los otros 3
+        $(".radio-estado").not(this).prop("checked", false);
+    } else if (this.value !== "" && this.checked) {
+        // tildó un estado puntual → destildar TODOS
+        $('.radio-estado[value=""]').prop("checked", false);
+    }
+});
 
 $("#toggleAreas").on("click", function () {
     $("#listaAreas").toggleClass("d-none");
@@ -327,38 +347,38 @@ function inicializarORefrescarHistorial() {
                     return formatearFechaArgentina(data);
                 },
             },
-            { 
+            {
                 data: "NOVEDAD_NOMBRE",
-                width: "35%"
+                width: "35%",
             },
             {
                 data: "FECHA_DESDE",
-                width:"3%",
+                width: "3%",
                 render: function (data) {
                     return formatearFechaArgentina(data);
                 },
             },
             {
                 data: "FECHA_HASTA",
-                width:"3%",
+                width: "3%",
                 render: function (data) {
                     return formatearFechaArgentina(data);
                 },
             },
             {
                 data: "DURACION",
-                width:"7%",
+                width: "7%",
                 className: "text-start",
                 render: (d) => d ?? "-",
             },
             {
-                data:"DESCRIPCION",
+                data: "DESCRIPCION",
                 width: "40%",
-                className: "text-wrap"
+                className: "text-wrap",
             },
             {
                 data: "REGISTRO",
-                width:"5%",
+                width: "5%",
                 orderable: false,
                 searchable: false,
                 className: "text-center",

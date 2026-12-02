@@ -119,5 +119,6 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/sistemas/certificados/verificacion.js') }}"></script>
 <script src="{{ asset('js/sistemas/certificados/index.js') }}"></script>
 @endpush
