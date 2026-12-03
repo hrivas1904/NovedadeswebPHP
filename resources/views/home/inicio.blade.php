@@ -187,29 +187,48 @@
         </div>
 
         <div class="col-xl-3 col-12 d-flex">
-            <div class="card card-header-fixed">
-                <div class="card-header">
-                    <div class="d-flex gap-3 align-items-center justify-content-between">
-                        <div>
-                            <h5 class="fw-bold mt-1" style="color: var(--color-default)">PRÓXIMOS EVENTOS</h5>
+            <div class="d-flex flex-column gap-3">
+                <div class="card card-header-fixed">
+                    <div class="card-header">
+                        <div class="d-flex gap-3 align-items-center justify-content-between">
+                            <div>
+                                <h5 class="fw-bold mt-1" style="color: var(--color-default)">PRÓXIMOS EVENTOS</h5>
+                            </div>
+                            @if (in_array(Auth::user()->rol, ['Administrador/a', 'Supervisor/a Calidad']))
+                            <div class="ms-auto">
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalProximoEvento">
+                                    <i class="fa-solid fa-calendar-plus"></i>
+                                </button>
+                            </div>
+                            @endif
                         </div>
-                        @if (in_array(Auth::user()->rol, ['Administrador/a', 'Supervisor/a Calidad']))
-                        <div class="ms-auto">
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalProximoEvento">
-                                <i class="fa-solid fa-calendar-plus"></i>
-                            </button>
+                    </div>
+                    <div class="card-body contenedor-scroll {{ in_array(Auth::user()->rol, ['Administrador/a', 'Supervisor/a Calidad']) ? 'scroll-admin' : 'scroll-user' }}">
+                        <div id="divProximoEvento">
                         </div>
-                        @endif
+                        <hr class="my-3">
+                        <div id="divCardFeriado">
+                        </div>
                     </div>
                 </div>
-                <div class="card-body contenedor-scroll {{ in_array(Auth::user()->rol, ['Administrador/a', 'Supervisor/a Calidad']) ? 'scroll-admin' : 'scroll-user' }}">
-                    <div id="divProximoEvento">
+                <div class="card card-header-fixed">
+                    <div class="card-header">
+                        <div class="d-flex gap-3 align-items-center justify-content-between">
+                            <div>
+                                <h5 class="fw-bold mt-1" style="color: var(--color-default)">PRÓXIMOS CUMPLEAÑOS</h5>
+                            </div>
+                        </div>
                     </div>
-                    <hr class="my-3">
-                    <div id="divCardFeriado">
+                    <div class="card-body contenedor-scroll {{ in_array(Auth::user()->rol, ['Administrador/a', 'Supervisor/a Calidad']) ? 'scroll-admin' : 'scroll-user' }}">
+                        <div id="divProximoCumpleannios">
+                        </div>
+                        <hr class="my-3">
+                        <div id="divCardCumpleannios">
+                        </div>
                     </div>
                 </div>
             </div>
+
         </div>
     </div>
 </div>
@@ -312,6 +331,7 @@
 @endpush
 
 @push('scripts')
+<script src="{{ asset('js/home/cumpleannios.js') }}"></script>
 <script src="{{ asset('js/home/mensajes.js') }}"></script>
 
 <script>

@@ -7,6 +7,7 @@ use App\Http\Controllers\Core\PushController;
 use App\Http\Controllers\Core\AlertasController;
 use App\Http\Controllers\Core\NotificacionController;
 use App\Http\Controllers\Core\LogController;
+use App\Http\Controllers\RRHH\PersonalController;
 use Illuminate\Console\View\Components\Alert;
 
 //loggeo
@@ -43,9 +44,12 @@ Route::get('/eventosProgramados/lista', [NotificacionController::class, 'obtener
 Route::post('/calendario/agendarEvento', [NotificacionController::class, 'agendarEvento']);
 Route::get('/eventosProgramados/verDetalle/{idEvento}', [NotificacionController::class, 'verDetalleEventoProgramado']);
 Route::post('/eventosProgramados/editar', [NotificacionController::class, 'editarEventoProgramado']);
-Route::post('/eventosProgramados/eliminar', [NotificacionController::class, 'eliminarEventoProgramado']);// CT FERIADOS
+Route::post('/eventosProgramados/eliminar', [NotificacionController::class, 'eliminarEventoProgramado']); // CT FERIADOS
 Route::patch('/actualizarCaracterCronoFeriado', [NotificacionController::class, 'actualizarCaracterCronoFeriado'])->name('actualizarCaracterCronoFeriado');
 Route::patch('/actualizarVerificadoCronoFeriado', [NotificacionController::class, 'actualizarVerificadoCronoFeriado'])->name('actualizarVerificadoCronoFeriado');
+
+//cumpleannios
+Route::get('/cumpleannios', [HomeController::class, 'listarCumpleannios'])->name('home.cumpleannios');
 
 //log transacciones
 Route::get('/log/vista', [LogController::class, 'logTransactView'])->name('logTransactView');

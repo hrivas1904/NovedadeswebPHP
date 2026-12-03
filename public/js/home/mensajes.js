@@ -900,6 +900,7 @@ $(document).ready(function () {
     obtenerFeriados();
     cargarDashboardDiario();
     cargarMisOperaciones();
+    obtenerCumpleannios();
 });
 
 $("#cardKpiColabActivos").on("click", function () {

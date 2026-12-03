@@ -202,4 +202,23 @@ class HomeController extends Controller
             ], 500);
         }
     }
+
+    public function listarCumpleannios()
+    {
+        try {
+            $data = DB::select('CALL SP_PERSONAL_CUMPLEANNIOS()');
+
+            return response()->json([
+                'success' => true,
+                'data'    => $data,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error al listar cumpleaños: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudieron obtener los cumpleaños.',
+            ], 500);
+        }
+    }
 }
