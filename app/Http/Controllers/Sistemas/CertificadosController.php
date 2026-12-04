@@ -358,7 +358,7 @@ class CertificadosController extends Controller
         }
 
         // Restringir puertos según la política del monitor.
-        $puertosPermitidos = [443];
+        $puertosPermitidos = [443, 84, 8081, 81];
 
         if (!in_array($puerto, $puertosPermitidos, true)) {
             throw ValidationException::withMessages([
