@@ -13,6 +13,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use Carbon\Carbon;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class DescriptivosController extends Controller
 {
@@ -436,6 +437,35 @@ class DescriptivosController extends Controller
             (new Xlsx($libro))->save('php://output');
         }, $nombre, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function exportarDescriptivoPdf($id)
+    {
+        // SP_VER_DESCRIPTIVO ya controla el acceso: si no puede verlo, no devuelve filas
+        $d = DB::select('CALL SP_VER_DESCRIPTIVO(?, ?)', [(int) $id, auth()->id()])[0] ?? null;
+        abort_unless($d, 404);
+
+        $competencias = DB::select('CALL SP_VER_DESCRIPTIVO_COMPETENCIAS(?)', [(int) $id]);
+
+        $pdf = Pdf::loadView('descriptivos.pdf', compact('d', 'competencias'))->setPaper('a4');
+
+        $dompdf = $pdf->getDomPDF();
+        $dompdf->render();
+        $dompdf->getCanvas()->page_text(
+            500,
+            810,
+            'Página {PAGE_NUM} de {PAGE_COUNT}',
+            null,
+            8,
+            [0.4, 0.4, 0.4]
+        );
+
+        $nombre = 'descriptivo_' . $d->codigo_puesto . '_v' . $d->version . '.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $nombre . '"',
         ]);
     }
 }

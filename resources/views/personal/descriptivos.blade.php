@@ -250,7 +250,7 @@
                     </div>
 
                     <!-- COMPROMISO -->
-                    <div class="col-12">
+                    <div class="col-12" id="divCompromisoDescriptivo">
                         <div class="card p-3">
                             <div class="row g-3">
                                 <label class="label-control text-muted fw-bold">COMPROMISO</label>

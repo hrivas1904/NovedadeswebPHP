@@ -509,6 +509,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/editarDescriptivo', [DescriptivosController::class, 'editarDescriptivo'])->name('editarDescriptivo');
         Route::post('/eliminar', [DescriptivosController::class, 'eliminarDescriptivo']);
         Route::get('/exportar', [DescriptivosController::class, 'exportarDescriptivos']);
+        Route::get('/{id}/pdf', [DescriptivosController::class, 'exportarDescriptivoPdf'])->whereNumber('id');
     });
 
     // EVALUACIÓN DE DESEMPEÑO

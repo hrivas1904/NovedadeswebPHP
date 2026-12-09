@@ -23,7 +23,7 @@ function agregarFormNuevaCompetencia(divCompetencias, tipo) {
 }
 
 $(document).on('show.bs.modal', '#modalAltaDescriptivo', function () {
-    if ($('#divCompetenciasGenericas').children().length === 0) {
+    if (esAdmin && $('#divCompetenciasGenericas').children().length === 0) {
         agregarFormNuevaCompetencia($('#divCompetenciasGenericas'), 'ORGANIZACIONAL');
     }
     if ($('#divCompetenciasEspecificas').children().length === 0) {
@@ -31,10 +31,13 @@ $(document).on('show.bs.modal', '#modalAltaDescriptivo', function () {
     }
 });
 
-$(document).on('click', '.btn-agregar-competencia', function () {
-    agregarFormNuevaCompetencia($($(this).data('destino')), $(this).data('tipo'));
+$(document).on("click", ".btn-agregar-competencia", function () {
+    agregarFormNuevaCompetencia(
+        $($(this).data("destino")),
+        $(this).data("tipo"),
+    );
 });
 
-$(document).on('click', '.btn-quitar-competencia', function () {
-    $(this).closest('.div-competencia').remove();
+$(document).on("click", ".btn-quitar-competencia", function () {
+    $(this).closest(".div-competencia").remove();
 });

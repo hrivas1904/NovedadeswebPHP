@@ -92,13 +92,25 @@ $(document).ready(function () {
             {
                 data: "id",
                 orderable: false,
+                className: "text-nowrap",
                 render: function (data, type, row) {
-                    if (row.estado !== "BORRADOR") return "";
-                    return `
+                    if (type !== "display") return "";
+
+                    let html = `
+                        <a href="/rrhh/descriptivos/${row.id}/pdf" target="_blank"
+                            class="btn btn-pdf-descriptivo" title="Exportar PDF">
+                            <i class="fa-regular fa-file-pdf"></i>
+                        </a>`;
+
+                    // eliminar: solo borradores
+                    if (row.estado === "BORRADOR") {
+                        html += `
                         <button type="button" class="btn text-danger btn-eliminar-descriptivo" title="Eliminar descriptivo" data-id="${data}">
                             <i class="fa-regular fa-trash-can"></i>
-                        </button>
-                    `;
+                        </button>`;
+                    }
+
+                    return html;
                 },
             },
         ],
@@ -233,7 +245,10 @@ function llenarModalDescriptivo(d, competencias) {
     // guardo lo cargado para poder pasarlo a edición
     $modal.data("descriptivo", d).data("competencias", competencias);
 
-    const puedeEditar = d.estado === "BORRADOR" && (esAdmin || (esCoordinador && String(d.id_area) === String(USER_AREA_ID)));
+    const puedeEditar =
+        d.estado === "BORRADOR" &&
+        (esAdmin ||
+            (esCoordinador && String(d.id_area) === String(USER_AREA_ID)));
 
     $("#btnContinuarBorrador").toggleClass("d-none", !puedeEditar);
 
@@ -430,6 +445,37 @@ function abrirEdicionBorrador(d, competencias) {
             .find('[name="competenciaDescripcion[]"]')
             .val(c.descripcion === "A definir." ? "" : c.descripcion);
     });
+
+    const $genericas = $("#divCompetenciasGenericas");
+    $(".aviso-competencias").remove();
+
+    if (!esAdmin) {
+        $genericas.find("input, textarea").prop("readonly", true);
+        $genericas.find(".div-competencia button").addClass("d-none");
+        $genericas.before(
+            '<div class="alert alert-secondary py-2 small aviso-competencias">' +
+                "Las competencias genéricas las define RRHH: podés verlas, pero no modificarlas." +
+                "</div>",
+        );
+    }
+
+    $('.btn-agregar-competencia[data-tipo="ORGANIZACIONAL"]').toggleClass(
+        "d-none",
+        !esAdmin,
+    );
+
+    const $compromiso = $("#divCompromisoDescriptivo");
+    $compromiso.find("input, textarea").prop("readonly", !esAdmin);
+
+    if (!esAdmin) {
+        $compromiso
+            .find("label.fw-bold")
+            .after(
+                '<div class="col-12"><div class="alert alert-secondary py-2 small mb-0 aviso-competencias">' +
+                    "El bloque de compromiso lo define RRHH: podés verlo, pero no modificarlo." +
+                    "</div></div>",
+            );
+    }
 
     $("#modalAltaDescriptivo").modal("show");
 }
