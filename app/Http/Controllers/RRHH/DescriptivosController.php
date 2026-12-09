@@ -271,7 +271,7 @@ class DescriptivosController extends Controller
 
     public function editarDescriptivo(Request $request)
     {
-        if (auth()->user()->rol !== 'Administrador/a') {
+        if (!in_array(auth()->user()->rol, ['Administrador/a', 'Coordinador/a', 'Coordinador/a L2'])) {
             return response()->json(['message' => 'No tenés permiso para editar descriptivos.'], 403);
         }
 

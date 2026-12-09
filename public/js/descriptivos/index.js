@@ -232,10 +232,10 @@ function llenarModalDescriptivo(d, competencias) {
 
     // guardo lo cargado para poder pasarlo a edición
     $modal.data("descriptivo", d).data("competencias", competencias);
-    $("#btnContinuarBorrador").toggleClass(
-        "d-none",
-        !(d.estado === "BORRADOR" && esAdmin),
-    );
+
+    const puedeEditar = d.estado === "BORRADOR" && (esAdmin || (esCoordinador && String(d.id_area) === String(USER_AREA_ID)));
+
+    $("#btnContinuarBorrador").toggleClass("d-none", !puedeEditar);
 
     // compromiso: un ítem por campo, cada renglón como viñeta (solo lectura)
     const compromisos = [
