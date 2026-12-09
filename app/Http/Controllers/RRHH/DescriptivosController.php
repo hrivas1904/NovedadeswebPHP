@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use Carbon\Carbon;
@@ -381,5 +382,60 @@ class DescriptivosController extends Controller
             Log::error('eliminarDescriptivo: ' . $e->getMessage());
             return response()->json(['message' => 'No se pudo eliminar el descriptivo.'], 500);
         }
+    }
+
+    public function exportarDescriptivos(Request $request)
+    {
+        $area       = $request->filled('area') ? (int) $request->input('area') : null;
+        $estado     = $request->input('estado') ?: null;
+        $soloUltima = $request->input('solo_ultima', '1') === '0' ? 0 : 1;
+
+        // el SP limita al área del usuario si no es Administrador/a
+        $filas = DB::select('CALL SP_DESCRIPTIVOS_LISTAR(?, ?, ?, ?)', [auth()->id(), $area, $estado, $soloUltima]);
+
+        $libro = new Spreadsheet();
+        $hoja  = $libro->getActiveSheet();
+        $hoja->setTitle('Descriptivos');
+
+        $hoja->fromArray(
+            ['Puesto', 'Código', 'Área', 'Versión', 'Estado', 'Versión vigente', 'Creado', 'Actualizado', 'Publicado'],
+            null,
+            'A1'
+        );
+
+        $fecha = fn($v) => $v ? Carbon::parse($v)->format('d/m/Y') : '';
+
+        $datos = array_map(fn($f) => [
+            $f->nombre_puesto,
+            $f->codigo_puesto,
+            $f->area,
+            (int) $f->version,
+            $f->estado,
+            $f->version_vigente ? (int) $f->version_vigente : '',
+            $fecha($f->created_at),
+            $fecha($f->updated_at),
+            $fecha($f->published_at),
+        ], $filas);
+
+        if ($datos) {
+            $hoja->fromArray($datos, null, 'A2');
+        }
+
+        $ultima = count($datos) + 1;
+        $hoja->getStyle('A1:I1')->getFont()->setBold(true);
+        $hoja->getStyle('A1:I1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFE9ECEF');
+        $hoja->setAutoFilter("A1:I{$ultima}");
+        $hoja->freezePane('A2');
+        foreach (range('A', 'I') as $col) {
+            $hoja->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $nombre = 'descriptivos_' . now()->format('Ymd_Hi') . '.xlsx';
+
+        return response()->streamDownload(function () use ($libro) {
+            (new Xlsx($libro))->save('php://output');
+        }, $nombre, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 }

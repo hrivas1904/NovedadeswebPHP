@@ -505,3 +505,12 @@ $(document).on("click", ".btn-eliminar-descriptivo", function (e) {
         });
     });
 });
+
+$(document).on("click", "#btnExportExcel", function () {
+    const params = $.param({
+        area: $("#filtroAreaDescriptivos").val() || "", // ← mismos filtros que usa la tabla
+        estado: $("#filtroEstadoDescriptivos").val() || "",
+        solo_ultima: $("#chkSoloUltimaVersion").is(":checked") ? 1 : 0,
+    });
+    window.location.href = "/rrhh/descriptivos/exportar?" + params;
+});

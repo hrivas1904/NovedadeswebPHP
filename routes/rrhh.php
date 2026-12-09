@@ -508,6 +508,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/mi-descriptivo/aceptar', [DescriptivosController::class, 'aceptarMiDescriptivo'])->name('aceptarMiDescriptivo');
         Route::post('/editarDescriptivo', [DescriptivosController::class, 'editarDescriptivo'])->name('editarDescriptivo');
         Route::post('/eliminar', [DescriptivosController::class, 'eliminarDescriptivo']);
+        Route::get('/exportar', [DescriptivosController::class, 'exportarDescriptivos']);
     });
 
     // EVALUACIÓN DE DESEMPEÑO
