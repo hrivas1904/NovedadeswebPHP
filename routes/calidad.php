@@ -4,14 +4,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Calidad\CalidadController;
 
 Route::middleware(['auth'])->group(function () {
-     Route::get('/encuestasCalidad', [CalidadController::class, 'encuestasCalidad'])
+    Route::get('/encuestasCalidad', [CalidadController::class, 'encuestasCalidad'])
         ->name('encuestasCalidad');
 
     Route::get('/dashboardCalidad', [CalidadController::class, 'dashboardCalidad'])
         ->name('dashboardCalidad');
-
-    Route::get('/cmiCalidad', [CalidadController::class, 'cmiCalidad'])
-        ->name('cmiCalidad');
 
     Route::get('/encuestas/tipos', [CalidadController::class, 'listarTiposEncuestas']);
 
@@ -28,6 +25,17 @@ Route::middleware(['auth'])->group(function () {
         ->name('respuestasEncuestas');
 
     Route::get('/encuestas/guardia-adulto/data', [CalidadController::class, 'dataGuardiaAdulto']);
+
+    //GESTIÓN DE ARCHIVOS
+
+    Route::prefix('altaDireccion')->name('altaDireccion.')->group(function () {
+        Route::get('/index', [CalidadController::class, 'altaDireccionView'])->name('index');
+    });
+
+    //Route::prefix('procesosPrincipales')->name('procesosPrincipales.')->group(function () {});
+
+    //Route::prefix('procesosApoyo')->name('procesosApoyo.')->group(function () {});
+
 });
 
 //calidad - enlaces públicos

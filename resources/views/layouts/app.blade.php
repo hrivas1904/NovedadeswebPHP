@@ -237,9 +237,9 @@
                         <!-- ===== SECCIÓN: CALIDAD ===== -->
                         @if (in_array(Auth::user()->rol, ['Administrador/a', 'Supervisor/a Calidad']))
                         <li class="nav-section-title section-calidad"><span class="section-dot"></span>Calidad</li>
-                        <!--
+
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('rrhh.ayuda') }}">
+                            <a class="nav-link" href="{{ route('calidad.altaDireccion.index') }}">
                                 <i class="fa-solid fa-user-tie"></i>
                                 <span class="link-text">Alta dirección</span>
                             </a>
@@ -278,7 +278,7 @@
                                 <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Apoyo - Seguridad</a></li>
                             </ul>
                         </li>
-                        -->
+
                         <li class="nav-item has-submenu">
                             <a class="nav-link" href="#" role="button" aria-expanded="false">
                                 <i class="fa-solid fa-medal"></i>

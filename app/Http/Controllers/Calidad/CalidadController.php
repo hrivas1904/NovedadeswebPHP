@@ -24,14 +24,9 @@ class CalidadController extends Controller
         return view('calidad.dashboardPublico');
     }
 
-    public function cmiCalidad()
+    public function altaDireccionView()
     {
-        return view('calidad.cmi');
-    }
-
-    public function respuestasEncuestas()
-    {
-        return view('calidad.respuestasEncuestas');
+        return view('calidad.altaDireccion');
     }
 
     public function listarTiposEncuestas()
@@ -566,7 +561,7 @@ class CalidadController extends Controller
                     'CALL SP_ANALISIS_INTERNACION_EST_PREGUNTAS_UTIP(?, ?)',
                     [$desde, $hasta]
                 ),
-                
+
                 'internacion_preguntas_utineo' => DB::select(
                     'CALL SP_ANALISIS_INTERNACION_EST_PREGUNTAS_UTINEO(?, ?)',
                     [$desde, $hasta]
