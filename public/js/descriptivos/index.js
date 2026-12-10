@@ -110,6 +110,13 @@ $(document).ready(function () {
                         </button>`;
                     }
 
+                    if (row.estado === "PUBLICADO" && Number(row.en_curso) === 0 && (esAdmin || esCoordinador)) {
+                        html += `
+                        <button type="button" class="btn btn-nueva-version-descriptivo" title="Generar nueva versión" data-id="${data}" style="color:#00558C">
+                            <i class="fa-solid fa-code-branch"></i>
+                        </button>`;
+                    }
+
                     return html;
                 },
             },
@@ -124,7 +131,7 @@ $(document).ready(function () {
     });
 
     $("#tb_descriptivos tbody").on("click", "tr", function (e) {
-        if ($(e.target).closest(".btn-eliminar-descriptivo").length) return;
+        if ($(e.target).closest('button, a').length) return;    
         const fila = tablaDescriptivos.row(this).data();
         if (!fila) return;
         verDetalleDescriptivo(fila.id);

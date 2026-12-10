@@ -507,6 +507,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/mi-descriptivo/datos',    [DescriptivosController::class, 'verMiDescriptivo'])->name('verMiDescriptivo');
         Route::post('/mi-descriptivo/aceptar', [DescriptivosController::class, 'aceptarMiDescriptivo'])->name('aceptarMiDescriptivo');
         Route::post('/editarDescriptivo', [DescriptivosController::class, 'editarDescriptivo'])->name('editarDescriptivo');
+        Route::post('/generarNuevaVersion', [DescriptivosController::class, 'generarNuevaVersionDescriptivo']);
         Route::post('/eliminar', [DescriptivosController::class, 'eliminarDescriptivo']);
         Route::get('/exportar', [DescriptivosController::class, 'exportarDescriptivos']);
         Route::get('/{id}/pdf', [DescriptivosController::class, 'exportarDescriptivoPdf'])->whereNumber('id');

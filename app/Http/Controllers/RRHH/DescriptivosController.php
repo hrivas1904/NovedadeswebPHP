@@ -468,4 +468,33 @@ class DescriptivosController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $nombre . '"',
         ]);
     }
+
+    public function generarNuevaVersionDescriptivo(Request $request)
+    {
+        $request->validate([
+            'id_descriptivo' => 'required|integer',
+            'motivo'         => 'required|string|max:500',
+        ]);
+
+        try {
+            $idNuevo = DB::transaction(function () use ($request) {
+                DB::statement('CALL SP_NUEVA_VERSION_DESCRIPTIVO(?, ?, ?, ?, ?, @id_nuevo)', [
+                    $request->id_descriptivo,
+                    $request->motivo,
+                    auth()->id(),
+                    $request->ip(),
+                    substr((string) $request->userAgent(), 0, 512),
+                ]);
+                return DB::selectOne('SELECT @id_nuevo AS id')->id;
+            });
+
+            return response()->json(['ok' => true, 'id' => $idNuevo]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if (($e->errorInfo[0] ?? null) === '45000') {
+                return response()->json(['message' => $e->errorInfo[2]], 422);
+            }
+            Log::error('generarNuevaVersionDescriptivo: ' . $e->getMessage());
+            return response()->json(['message' => 'No se pudo generar la nueva versión.'], 500);
+        }
+    }
 }
