@@ -1,5 +1,7 @@
 let novedades = [];
 let novedadesSelect = [];
+const novedadesPorId = {};
+let novedadesCache = null;
 
 flatpickr("#fechaDesdeNovedad, #fechaHastaNovedad", {
     locale: "es",
@@ -361,7 +363,61 @@ function anularNovedad(idRegistro) {
 }
 
 //CARGA MASIVA DE NOVEDADES
+function obtenerNovedades() {
+    if (novedadesCache) {
+        return $.Deferred().resolve(novedadesCache).promise();
+    }
+    return $.getJSON("/rrhh/novedades/selector").then(function (data) {
+        novedadesCache = data;
+        data.forEach((n) => (novedadesPorId[n.id] = n));
+        return data;
+    });
+}
+
+function unidadDe(novedad) {
+    return novedad ? String(novedad.valor || "").trim() : "";
+}
+
+function inicializarSelectNovedad($selects) {
+    obtenerNovedades()
+        .then(function (data) {
+            $selects.select2({
+                data: data,
+                placeholder: "Seleccione una novedad",
+                allowClear: true,
+                width: "100%",
+                dropdownParent: $("#modalCargaMasivaNovedad"),
+            });
+        })
+        .fail(function (err) {
+            console.error("Error al cargar novedades:", err);
+        });
+}
+
+// ---------- Unidad del input VALOR por fila ----------
+function actualizarUnidadFila($tr, novedad) {
+    const unidad = unidadDe(novedad);
+    $tr.find(".inputValor")
+        .attr("placeholder", unidad === "Pesos" ? "Importe $" : unidad)
+        .toggleClass("text-end", unidad === "Pesos")
+        .data("unidad", unidad);
+}
+
+$(document).on(
+    "change",
+    "#tbDetalleNovedadMasiva .selector-novedad-masiva",
+    function () {
+        const $tr = $(this).closest("tr");
+        actualizarUnidadFila($tr, novedadesPorId[$(this).val()]);
+        $tr.removeClass("table-danger").removeAttr("title");
+    },
+);
+
+// ---------- Tablas ----------
 $(document).ready(function () {
+    // Precarga del catálogo (para que "Aplicar a todos" tenga novedadesPorId)
+    obtenerNovedades();
+
     if ($("#tbSeleccionColabs").length > 0) {
         tablaPersonal = $("#tbSeleccionColabs").DataTable({
             ajax: {
@@ -386,17 +442,13 @@ $(document).ready(function () {
             paging: false,
             scrollCollapse: true,
             scrollY: "50vh",
-            language: {
-                url: "/js/es-ES.json",
-            },
+            language: { url: "/js/es-ES.json" },
             columns: [
                 {
                     data: "LEGAJO",
                     width: "4%",
                     className: "text-start",
-                    render: function (data, type, row) {
-                        return data.toString().padStart(5, "0");
-                    },
+                    render: (data) => data.toString().padStart(5, "0"),
                 },
                 { data: "COLABORADOR", width: "auto", className: "text-start" },
                 { data: "DNI", width: "5%", className: "text-start" },
@@ -410,10 +462,8 @@ $(document).ready(function () {
                         return `
                             <div class="form-check d-flex justify-content-center">
                                 <input class="form-check-input chk-colaborador"
-                                    type="checkbox"
-                                    value="${row.LEGAJO}">
-                            </div>
-                        `;
+                                    type="checkbox" value="${row.LEGAJO}">
+                            </div>`;
                     },
                 },
             ],
@@ -432,11 +482,9 @@ $(document).ready(function () {
         });
 
         $("#btn-limpiar-filtros").on("click", function () {
-            $("#filtroArea").val(null);
-            $("#filtroCategoria").val(null);
-            $("#filtroRegimen").val(null);
-            $("#filtroConvenio").val(null);
-            $("#filtroEstado").val(null);
+            $(
+                "#filtroArea, #filtroCategoria, #filtroRegimen, #filtroConvenio, #filtroEstado",
+            ).val(null);
             tablaPersonal.search("").draw();
             tablaPersonal.ajax.reload();
         });
@@ -447,9 +495,7 @@ $(document).ready(function () {
             }
         }, 500);
     }
-});
 
-$(document).ready(function () {
     tablaDetalle = $("#tbDetalleNovedadMasiva").DataTable({
         paging: false,
         searching: false,
@@ -457,77 +503,220 @@ $(document).ready(function () {
         scrollY: "20vh",
         scrollCollapse: true,
         ordering: false,
-        language: {
-            url: "/js/es-ES.json",
-        },
+        language: { url: "/js/es-ES.json" },
+    });
+
+    // Realinear encabezados al abrir el modal (la tabla se crea oculta)
+    $("#modalCargaMasivaNovedad").on("shown.bs.modal", function () {
+        tablaDetalle.columns.adjust();
     });
 });
 
+// ---------- Selección de colaboradores ----------
 $("#btnSeleccionarColab").on("click", function () {
-    let seleccionados = [];
-    $(".chk-colaborador:checked").each(function () {
-        let fila = $(this).closest("tr");
-        let data = tablaPersonal.row(fila).data();
-        seleccionados.push(data);
+    const existentes = new Set(
+        tablaDetalle
+            .rows()
+            .data()
+            .toArray()
+            .map((r) => r[0]),
+    );
+    const nuevasFilas = [];
+
+    tablaPersonal.$(".chk-colaborador:checked").each(function () {
+        const colab = tablaPersonal.row($(this).closest("tr")).data();
+        const legajo = String(colab.LEGAJO ?? "").padStart(5, "0");
+        if (existentes.has(legajo)) return;
+        existentes.add(legajo);
+
+        nuevasFilas.push([
+            legajo,
+            colab.COLABORADOR,
+            colab.AREA,
+            `<select class="form-select selector-novedad-masiva"><option></option></select>`,
+            `<input type="date" class="form-control inputFechaDesde">`,
+            `<input type="date" class="form-control inputFechaHasta">`,
+            `<input type="text" class="form-control inputValor">`,
+            `<input type="text" class="form-control inputObservaciones">`,
+            `<button type="button" class="btn btn-sm btn-danger btnQuitar">
+                <i class="fa-solid fa-trash"></i>
+             </button>`,
+        ]);
     });
 
-    seleccionados.forEach(function (colab) {
-        tablaDetalle.row
-            .add([
-                colab.LEGAJO.toString().padStart(5, "0"),
-                colab.COLABORADOR,
-                colab.DNI,
-                colab.AREA,
-                `<button class="btn btn-sm btn-danger btnQuitar">
-                    <i class="fa-solid fa-trash"></i>
-                </button>`,
-            ])
-            .draw(false);
-    });
-    $(".chk-colaborador").prop("checked", false);
+    if (nuevasFilas.length) {
+        const nodos = tablaDetalle.rows.add(nuevasFilas).draw(false).nodes();
+        inicializarSelectNovedad($(nodos).find(".selector-novedad-masiva"));
+    }
+
+    tablaPersonal.$(".chk-colaborador").prop("checked", false);
     $("#modalSeleccionColab").modal("hide");
     $("#modalCargaMasivaNovedad").modal("show");
 });
 
 $(document).on("click", ".btnQuitar", function () {
-    tablaDetalle.row($(this).parents("tr")).remove().draw();
+    tablaDetalle.row($(this).closest("tr")).remove().draw(false);
 });
 
-function obtenerLegajosSeleccionados() {
-    let legajos = [];
-
-    tablaDetalle.rows().every(function () {
-        let data = this.data();
-
-        legajos.push(data[0]); // columna LEGAJO
-    });
-
-    return legajos;
+function aFechaIso(v) {
+    v = String(v || "").trim();
+    const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : v;
 }
 
-$("#btnRegistrarMasivo").on("click", function () {
-    // 1. Obtener valores de duración
-    const dias = parseFloat($("#inputDias").val()) || 0;
-    const horas = parseFloat($("#inputHoras").val()) || 0;
-    const pesosRaw = $("#inputImporte").val().trim();
+function fechaDeCampo($input) {
+    const fp = $input[0]?._flatpickr;
+    if (fp && fp.selectedDates.length) {
+        return fp.formatDate(fp.selectedDates[0], "Y-m-d");
+    }
+    return aFechaIso($input.val());
+}
 
-    let valorFinal = 0;
-    if (pesosRaw !== "") {
-        valorFinal = parsearMonto(pesosRaw);
-    } else if (horas > 0) {
-        valorFinal = horas;
-    } else if (dias > 0) {
-        valorFinal = dias;
+$("#aplicarTodos").on("click", function () {
+    const $m = $("#modalCargaMasivaNovedad"); // todo se busca dentro del modal masivo
+
+    const idNovedad = $m.find("#selectNovedad").val();
+    const novedad = novedadesPorId[idNovedad];
+
+    if (!novedad) {
+        Swal.fire(
+            "Atención",
+            "Seleccione una novedad en el encabezado",
+            "warning",
+        );
+        return;
+    }
+    if (!tablaDetalle.rows().count()) {
+        Swal.fire("Atención", "No hay colaboradores en el detalle", "warning");
+        return;
     }
 
-    // 2. Obtener legajos de la tabla
-    let legajos = [];
+    const unidad = unidadDe(novedad);
+    const valor =
+        unidad === "Días"
+            ? $m.find("#inputDias").val()
+            : unidad === "Horas"
+              ? $m.find("#inputHoras").val()
+              : unidad === "Pesos"
+                ? $m.find("#inputImporte").val()
+                : "";
+
+    const desde = fechaDeCampo($m.find("#fechaDesdeNovedad"));
+    const hasta = fechaDeCampo($m.find("#fechaHastaNovedad"));
+    const obs = $m.find("#descripcionCargaMasiva").val() || "";
+
+    let aplicadas = 0;
+
     tablaDetalle.rows().every(function () {
-        let data = this.data();
-        legajos.push(parseInt(data[0], 10));
+        const $tr = $(this.node());
+        const $sel = $tr.find(".selector-novedad-masiva");
+
+        if ($sel.val()) return; // ya tiene novedad: no se toca
+
+        $sel.val(idNovedad).trigger("change");
+        $tr.find(".inputFechaDesde").val(desde);
+        $tr.find(".inputFechaHasta").val(hasta);
+        $tr.find(".inputValor").val(valor);
+        $tr.find(".inputObservaciones").val(obs);
+        aplicadas++;
     });
 
-    if (legajos.length === 0) {
+    if (aplicadas === 0) {
+        Swal.fire(
+            "Sin filas pendientes",
+            "Todas las filas ya tienen una novedad. Para volver a aplicar a una fila, limpiá su novedad (✕) y presioná de nuevo.",
+            "info",
+        );
+    } else {
+        Swal.fire({
+            toast: true,
+            position: "top-end",
+            icon: "success",
+            title: `Aplicado a ${aplicadas} fila${aplicadas > 1 ? "s" : ""}`,
+            showConfirmButton: false,
+            timer: 2000,
+        });
+    }
+});
+
+// ---------- Recolección y validación ----------
+function parsearValorFila($input) {
+    const raw = String($input.val() || "").trim();
+    if (raw === "") return 0;
+    return $input.data("unidad") === "Pesos"
+        ? parsearMonto(raw)
+        : parseFloat(raw.replace(",", ".")) || 0;
+}
+
+function recolectarDetalle() {
+    const detalle = [];
+    const errores = [];
+
+    tablaDetalle.rows().every(function () {
+        const $tr = $(this.node());
+        const legajo = parseInt(this.data()[0], 10);
+
+        const fila = {
+            legajo: legajo,
+            idNovedad: $tr.find(".selector-novedad-masiva").val() || null,
+            fechaDesde: $tr.find(".inputFechaDesde").val(),
+            fechaHasta: $tr.find(".inputFechaHasta").val(),
+            valor: parsearValorFila($tr.find(".inputValor")),
+            observaciones: $tr.find(".inputObservaciones").val().trim() || null,
+        };
+
+        const problemas = [];
+        if (!fila.idNovedad) problemas.push("sin novedad");
+        if (!fila.fechaDesde || !fila.fechaHasta)
+            problemas.push("faltan fechas");
+        else if (fila.fechaHasta < fila.fechaDesde)
+            problemas.push("'hasta' anterior a 'desde'");
+        if (!(fila.valor > 0)) problemas.push("valor inválido");
+
+        if (problemas.length) {
+            $tr.addClass("table-danger").attr("title", problemas.join(", "));
+            errores.push(`Legajo ${legajo}: ${problemas.join(", ")}`);
+        } else {
+            $tr.removeClass("table-danger").removeAttr("title");
+        }
+        detalle.push(fila);
+    });
+
+    return { detalle, errores };
+}
+
+function listaHtml(items) {
+    const $ul = $("<ul class='text-start small mb-0'>");
+    items.forEach((t) => $ul.append($("<li>").text(t)));
+    return $ul.prop("outerHTML");
+}
+
+// ---------- Reset / cierre ----------
+function resetCargaMasiva() {
+    tablaDetalle.clear().draw();
+    $("#formCargaMasiva")[0].reset();
+    $("#selectNovedad").val(null).trigger("change");
+    document.querySelector("#fechaDesdeNovedad")?._flatpickr?.clear();
+    document.querySelector("#fechaHastaNovedad")?._flatpickr?.clear();
+    $("#divPeriodoDias, #divCantidadHoras, #divCantidadPesos").prop(
+        "hidden",
+        true,
+    );
+}
+
+function cerrarModalCargaMasiva() {
+    resetCargaMasiva();
+    $("#modalCargaMasivaNovedad").modal("hide");
+}
+
+$("#btnCargaMasiva").on("click", function () {
+    $("#modalCargaMasivaNovedad").modal("show");
+    setFechaAplicacionUltimoDiaMes();
+});
+
+// ---------- Registrar ----------
+$("#btnRegistrarMasivo").on("click", function () {
+    if (!tablaDetalle.rows().count()) {
         Swal.fire(
             "Atención",
             "Debe seleccionar al menos un colaborador",
@@ -536,10 +725,20 @@ $("#btnRegistrarMasivo").on("click", function () {
         return;
     }
 
-    // 3. Confirmación y Envío
+    const { detalle, errores } = recolectarDetalle();
+
+    if (errores.length) {
+        Swal.fire({
+            icon: "warning",
+            title: "Hay filas incompletas",
+            html: listaHtml(errores),
+        });
+        return;
+    }
+
     Swal.fire({
         title: "¿Registrar novedades?",
-        text: `Se aplicará a ${legajos.length} colaboradores`,
+        text: `Se registrarán ${detalle.length} novedades`,
         icon: "question",
         showCancelButton: true,
         cancelButtonColor: "#004a7c",
@@ -553,85 +752,90 @@ $("#btnRegistrarMasivo").on("click", function () {
             text: "Procesando colaboradores seleccionados",
             allowOutsideClick: false,
             allowEscapeKey: false,
-            didOpen: () => {
-                Swal.showLoading();
-            },
+            didOpen: () => Swal.showLoading(),
         });
-
-        let data = {
-            _token: $('input[name="_token"]').val(),
-            idNovedad: $("#selectNovedad").val(),
-            fechaDesde: $("#fechaDesdeNovedad").val(),
-            fechaHasta: $("#fechaHastaNovedad").val(),
-            fechaAplicacion: $("input[name='fechaAplicacion']").val(),
-            cantidadFinal: valorFinal,
-            descripcion: $("input[name='descripcionCargaMasiva']").val(),
-            annio: $("input[name='annio']").val(),
-            tipoVacaciones: $("#selectTipoVacaciones").val(),
-            numAtencion: $("#numAtencion").val(),
-            pacienteAtencion: $("#paciente").val(),
-            conceptoAtencion: $("#conceptoAtencion").val(),
-            cantidadCuotas: $("#cantidadCuotas").val(),
-            legajos: legajos, // Array directo
-        };
-
-        console.log(data);
 
         $.ajax({
             url: "/rrhh/novedades/registrar-masivo",
             type: "POST",
-            data: data,
-            success: function (response) {
-                if (response.success) {
-                    let icono =
-                        response.procesados < response.total
-                            ? "warning"
-                            : "success";
-
-                    Swal.fire({
-                        icon: icono,
-                        title:
-                            icono === "success"
-                                ? "Operación exitosa"
-                                : "Proceso con observaciones",
-                        text: response.mensaje,
-                        confirmButtonText: "OK",
-                        confirmButtonColor: "#00b18d",
-                    }).then(() => {
-                        tablaDetalle.clear().draw();
-                        $("#formCargaMasiva")[0].reset();
-                        $("#selectNovedad").val(null).trigger("change");
-                        $("#modalCargaMasivaNovedad").modal("hide");
-                        $("#selectNovedad").val(null).trigger("change");
-                        tablaControl.ajax.reload();
-                    });
-                } else {
-                    Swal.fire("Error total", response.mensaje, "error");
-                }
+            data: {
+                _token: $('input[name="_token"]').val(),
+                fechaAplicacion: $("input[name='fechaAplicacion']").val(),
+                detalle: detalle,
             },
-            error: function () {
+            success: function (response) {
+                const fallidos = new Map(
+                    (response.errores || []).map((e) => [
+                        String(e.legajo),
+                        e.mensaje,
+                    ]),
+                );
+                const legajoFila = (data) => String(parseInt(data[0], 10));
+
+                if (response.procesados > 0) tablaControl.ajax.reload();
+
+                if (fallidos.size === 0) {
+                    Swal.fire({
+                        icon: "success",
+                        title: "Operación exitosa",
+                        text: response.mensaje,
+                        confirmButtonColor: "#00b18d",
+                    }).then(() => cerrarModalCargaMasiva());
+                    return;
+                }
+
+                tablaDetalle
+                    .rows((idx, data) => !fallidos.has(legajoFila(data)))
+                    .remove();
+                tablaDetalle.rows().every(function () {
+                    $(this.node())
+                        .addClass("table-danger")
+                        .attr("title", fallidos.get(legajoFila(this.data())));
+                });
+                tablaDetalle.draw(false);
+
+                Swal.fire({
+                    icon: response.procesados > 0 ? "warning" : "error",
+                    title:
+                        response.procesados > 0
+                            ? "Proceso con observaciones"
+                            : "No se registró ninguna novedad",
+                    html:
+                        `<p>${response.procesados} de ${response.total} registradas. ` +
+                        `Las filas con error quedaron en la tabla para corregir:</p>` +
+                        listaHtml(
+                            [...fallidos].map(([l, m]) => `Legajo ${l}: ${m}`),
+                        ),
+                    confirmButtonColor: "#00b18d",
+                });
+            },
+            error: function (xhr) {
+                if (xhr.status === 422 && xhr.responseJSON?.errors) {
+                    const msgs = Object.values(xhr.responseJSON.errors).flat();
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Datos inválidos",
+                        html: listaHtml(msgs),
+                    });
+                    return;
+                }
+                if (xhr.status === 0) {
+                    Swal.fire(
+                        "Error",
+                        "No se pudo conectar con el servidor",
+                        "error",
+                    );
+                    return;
+                }
+                console.error(xhr.responseJSON || xhr.responseText);
                 Swal.fire(
-                    "Error",
-                    "No se pudo conectar con el servidor",
+                    "Error " + xhr.status,
+                    xhr.responseJSON?.message || "Error interno del servidor",
                     "error",
                 );
             },
         });
     });
-});
-
-function cerrarModalCargaMasiva() {
-    const modal = $("#modalCargaMasivaNovedad");
-    $("#formCargaMasiva")[0].reset();
-    tablaDetalle.clear().draw();
-    $("#selectNovedad").val(null).trigger("change");
-    modal.modal("hide");
-}
-
-$("#btnCargaMasiva").on("click", function () {
-    const modal = $("#modalCargaMasivaNovedad");
-    modal.modal("show");
-    setFechaAplicacionUltimoDiaMes();
 });
 
 function cerrarModalSeleccionColab() {
@@ -645,7 +849,9 @@ $("#btnAbrirSeleccionColabs").on("click", function () {
 });
 
 $("#btnHabilitarEdicion").on("click", function () {
-    $("#formDetalleNovedad .editable").prop("readonly", false).prop("disabled", false);
+    $("#formDetalleNovedad .editable")
+        .prop("readonly", false)
+        .prop("disabled", false);
 
     if (USER_ROLE === "Administrador/a") {
         $("#inputNovedad").prop("disabled", false).trigger("change");
@@ -653,13 +859,15 @@ $("#btnHabilitarEdicion").on("click", function () {
         $("#inputNovedad").prop("disabled", true).trigger("change");
     }
 
-    $("#inputValor").on("focus", function() {
-        let valor = $(this).val();        
+    $("#inputValor").on("focus", function () {
+        let valor = $(this).val();
         if (valor) {
-            let limpio = valor.replace(/[\$\s\.]/g, '');             
-            limpio = limpio.split(',')[0];             
-            $(this).val(limpio);            
-            setTimeout(() => { $(this).select(); }, 50);
+            let limpio = valor.replace(/[\$\s\.]/g, "");
+            limpio = limpio.split(",")[0];
+            $(this).val(limpio);
+            setTimeout(() => {
+                $(this).select();
+            }, 50);
         }
     });
 

@@ -26,7 +26,7 @@
         Auth::user()->rol == 'Coordinador/a' ||
         Auth::user()->rol == 'Coordinador/a L2')
         <button type="button" id="btnCargaMasiva" class="btn btn-primary">
-            Carga masiva
+            Carga múltiple
         </button>
         @endif
     </div>
@@ -127,7 +127,7 @@
                                     <th>NOVEDAD</th>
                                     <th>VALOR</th>
                                     <th>DESDE</th>
-                                    <th>HASTA</th>                                    
+                                    <th>HASTA</th>
                                     <th class="text-end">
                                         <div class="d-flex align-items-start justify-content-center gap-2">
                                             <span>ACCIONES</span>
@@ -311,12 +311,12 @@
 <div class="modal fade" id="modalCargaMasivaNovedad" tabindex="-1" aria-labelledby="staticBackdropLabel"
     aria-hidden="true" data-bs-backdrop="static">
 
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-fullscreen modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content p-1">
 
             <div class="modal-header">
                 <h5 class="modal-title">
-                    <i class="fa-solid fa-id-card me-2"></i> Carga masiva de novedades de sueldo
+                    <i class="fa-solid fa-id-card me-2"></i> Carga múltiple de novedades de sueldo
                 </h5>
                 <button type="button" class="btn-close" onclick="cerrarModalCargaMasiva()"></button>
             </div>
@@ -326,7 +326,7 @@
                     <div class="row g-4 mb-4">
                         <div class="col-lg-12">
                             <div class="empleado-box p-3">
-                                <div class="row g-3 mb-3">
+                                <div class="row align-items-end g-3 mb-3">
                                     <div class="col-lg-2">
                                         <label class="form-label">Fecha de registro</label>
                                         <input type="text" class="form-control" name="fechaRegistro"
@@ -344,40 +344,30 @@
                                     </div>
                                     <div class="col-lg-4">
                                         <label for="" class="form-label">Novedad</label>
-                                        <select id="selectNovedad" name="idNovedad" class="form-select selectjs"
+                                        <select id="selectNovedad" class="form-select selectjs"
                                             required>
                                             <option value="">Seleccionar novedad</option>
                                         </select>
                                     </div>
 
                                     <div class="col-lg-2">
-                                        <label class="form-label">Código novedad</label>
-                                        <input type="text" class="form-control" id="codigoFinnegans" readonly>
-                                    </div>
-
-                                    <input type="hidden" id="idNovedad" name="idNovedad" required readonly>
-
-                                    <div class="col-lg-2">
                                         <label class="form-label">Fecha desde</label>
-                                        <input type="text" class="form-control" name="fechaDesde"
-                                            id="fechaDesdeNovedad" placeholder="Fecha desde" required>
+                                        <input type="text" class="form-control" id="fechaDesdeNovedad" placeholder="Fecha desde" required>
                                     </div>
 
                                     <div class="col-lg-2">
                                         <label class="form-label">Fecha hasta</label>
-                                        <input type="text" class="form-control" name="fechaHasta"
-                                            id="fechaHastaNovedad" placeholder="Fecha hasta" required>
+                                        <input type="text" class="form-control" id="fechaHastaNovedad" placeholder="Fecha hasta" required>
                                     </div>
 
                                     <div class="col-lg-2" id="divPeriodoDias" hidden>
                                         <label class="form-label">Período (días)</label>
-                                        <input id="inputDias" name="duracionDias" type="text"
-                                            class="form-control">
+                                        <input id="inputDias" type="text" class="form-control">
                                     </div>
 
                                     <div class="col-lg-2" id="divCantidadHoras" hidden>
                                         <label class="form-label">Horas</label>
-                                        <input id="inputHoras" name="horas" type="text" class="form-control">
+                                        <input id="inputHoras" type="text" class="form-control">
                                     </div>
 
                                     <div class="col-lg-2" id="divCantidadPesos" hidden>
@@ -385,61 +375,13 @@
                                         <input id="inputImporte" type="text" class="form-control text-end">
                                     </div>
 
-                                    <input type="hidden" name="cantidadFinal" id="cantidadFinal" required>
-
-                                    <div class="col-lg-2 d-none" id="divSelectTipoVacaciones">
-                                        <label class="form-label">Tipo de vacaciones</label>
-                                        <select id="selectTipoVacaciones" name="tipoVacaciones" class="form-control"
-                                            {{ Auth::user()->rol !== 'Administrador/a' ? 'disabled' : '' }}>
-                                            <option value="">Seleccione tipo de vacaciones</option>
-                                            <option value="2">Gozadas</option>
-                                            <option value="3" selected
-                                                {{ Auth::user()->rol !== 'Administrador/a' ? 'selected' : '' }}>
-                                                Gozadas pagadas
-                                            </option>
-                                            <option value="4">Pagadas</option>
-                                            <option value="5">Vencidas</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="col-lg-1 d-none" id="divSelectAnnioVacaciones">
-                                        <label class="form-label">Año</label>
-                                        <input type="number" class="form-control" name="annio">
-                                    </div>
-
-                                    <div class="col-lg-1 d-none" id="divNumeroAtencion">
-                                        <label class="form-label">N° de atención</label>
-                                        <input type="number" class="form-control" id="numAtencion"
-                                            name="numAtencion">
-                                    </div>
-
-                                    <div class="col-lg-2 d-none" id="divIngresarPacienteAtencion">
-                                        <label class="form-label">Paciente</label>
-                                        <input type="text" class="form-control" id="paciente"
-                                            name="pacienteAtencion">
-                                    </div>
-
-                                    <div class="col-lg-4 d-none" id="divConceptoAtencion">
-                                        <label class="form-label">Concepto</label>
-                                        <input type="text" class="form-control" id="conceptoAtencion"
-                                            name="conceptoAtencion">
-                                    </div>
-
-                                    <div class="col-lg-1 d-none" id="divCantidadCuotas">
-                                        <label class="form-label">Cuotas</label>
-                                        <input type="number" class="form-control" id="cantidadCuotas"
-                                            name="cantidadCuotas">
-                                    </div>
-
-                                    <div class="col-lg-4 d-none">
-                                        <label class="form-label">Comprobante</label>
-                                        <input type="file" class="form-control">
-                                    </div>
-
-                                    <div class="col-lg-6    ">
+                                    <div class="col-lg-4">
                                         <label class="form-label">Descripción/Observaciones</label>
-                                        <input type="text" class="form-control" name="descripcionCargaMasiva"
-                                            placeholder="Descripción de la novedad (opcional)">
+                                        <input type="text" class="form-control" id="descripcionCargaMasiva" placeholder="Descripción de la novedad (opcional)">
+                                    </div>
+
+                                    <div class="col-lg-2">
+                                        <button type="button" id="aplicarTodos" class="btn btn-outline-primary w-100">Aplicar a todos</button>
                                     </div>
                                 </div>
                             </div>
@@ -453,8 +395,12 @@
                                         <tr>
                                             <th>LEGAJO</th>
                                             <th>COLABORADOR</th>
-                                            <th>DNI</th>
                                             <th>ÁREA</th>
+                                            <th>NOVEDAD</th>
+                                            <th>DESDE</th>
+                                            <th>HASTA</th>
+                                            <th>VALOR</th>
+                                            <th>OBSERVACIONES</th>
                                             <th></th>
                                         </tr>
                                     </thead>
@@ -470,12 +416,8 @@
 
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" onclick="cerrarModalCargaMasiva()">
-                        Atrás
-                    </button>
-                    <button id="btnRegistrarMasivo" class="btn-primary btn" type="button">
-                        Registrar
-                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalCargaMasiva()">Atrás</button>
+                    <button id="btnRegistrarMasivo" class="btn-primary btn" type="button">Registrar</button>
                 </div>
             </form>
         </div>

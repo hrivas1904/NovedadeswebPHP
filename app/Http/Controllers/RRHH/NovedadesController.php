@@ -140,52 +140,74 @@ class NovedadesController extends Controller
 
     public function registrarNovedadMasiva(Request $request)
     {
-        $legajos = $request->legajos;
-        $errores = [];
+        $request->validate([
+            'fechaAplicacion'         => ['nullable', 'date_format:Y-m-d'],
+            'detalle'                 => ['required', 'array', 'min:1'],
+            'detalle.*.legajo'        => ['required', 'integer'],
+            'detalle.*.idNovedad'     => ['required', 'integer'],
+            'detalle.*.fechaDesde'    => ['required', 'date_format:Y-m-d'],
+            'detalle.*.fechaHasta'    => ['required', 'date_format:Y-m-d', 'after_or_equal:detalle.*.fechaDesde'],
+            'detalle.*.valor'         => ['required', 'numeric', 'gt:0'],
+            'detalle.*.observaciones' => ['nullable', 'string'],
+        ]);
+
+        $detalle    = $request->input('detalle');
+        $usuario    = auth()->user()->name;
+        $hoy        = now()->format('Y-m-d');
+        $errores    = [];
         $procesados = 0;
 
-        foreach ($legajos as $legajo) {
+        foreach ($detalle as $fila) {
+            $legajo = (int) $fila['legajo'];
+
             try {
+                // Evita arrastrar el mensaje de la iteración anterior si el SP no setea @msj
+                DB::statement("SET @msj = NULL");
+
                 DB::statement("CALL SP_REGISTRAR_NOVEDAD(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @msj)", [
-                    (int)$legajo,
-                    $request->idNovedad,
-                    now()->format('Y-m-d'),
-                    $request->fechaDesde,
-                    $request->fechaHasta,
+                    $legajo,
+                    (int) $fila['idNovedad'],
+                    $hoy,
+                    $fila['fechaDesde'],
+                    $fila['fechaHasta'],
                     $request->fechaAplicacion,
-                    $request->valor1 ?? 0,
-                    $request->valor2 ?? 0,
-                    $request->centroCosto ?? null,
-                    $request->cantidadFinal,
-                    auth()->user()->name,
-                    $request->descripcion ?? null,
-                    $request->annio ?? null,
-                    $request->tipoVacaciones ?? null,
-                    $request->numAtencion ?? null,
-                    $request->pacienteAtencion ?? null,
-                    $request->conceptoAtencion ?? null,
-                    $request->cantidadCuotas ?? null
+                    0,                              // valor1
+                    0,                              // valor2
+                    null,                           // centroCosto
+                    $fila['valor'],                 // cantidadFinal
+                    $usuario,
+                    $fila['observaciones'] ?? null, // descripcion
+                    null,                           // annio
+                    null,                           // tipoVacaciones
+                    null,                           // numAtencion
+                    null,                           // pacienteAtencion
+                    null,                           // conceptoAtencion
+                    null,                           // cantidadCuotas
                 ]);
 
-                $resultado = DB::select("SELECT @msj as mensaje")[0]->mensaje;
+                $resultado = DB::selectOne("SELECT @msj AS mensaje")->mensaje ?? 'Sin respuesta del SP';
 
                 if (str_contains($resultado, 'correctamente') || $resultado === 'OK') {
                     $procesados++;
                 } else {
-                    $errores[] = "Legajo $legajo: $resultado";
+                    $errores[] = ['legajo' => $legajo, 'mensaje' => $resultado];
                 }
-            } catch (\Exception $e) {
-                $errores[] = "Legajo $legajo: Error de conexión";
+            } catch (\Throwable $e) {
+                report($e);
+                $errores[] = ['legajo' => $legajo, 'mensaje' => 'Error inesperado al registrar'];
             }
         }
 
+        $total = count($detalle);
+
         return response()->json([
-            'success' => ($procesados > 0),
+            'success'    => $procesados > 0,
             'procesados' => $procesados,
-            'total' => count($legajos),
-            'mensaje' => count($errores) > 0
-                ? "Se grabaron $procesados de " . count($legajos) . ". Errores: " . implode(", ", $errores)
-                : "Novedades registradas correctamente."
+            'total'      => $total,
+            'errores'    => $errores,
+            'mensaje'    => $errores
+                ? "Se registraron $procesados de $total."
+                : 'Novedades registradas correctamente.',
         ]);
     }
 
