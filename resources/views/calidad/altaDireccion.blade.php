@@ -42,18 +42,5 @@
     </li>
 </ul>
 
-<ul class="nav nav-pills">
-    <li class="nav-item">
-        <a class="nav-link active" href="#">4 Contexto</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="#">5 Liderazgo</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="#">6 Planificación</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="#">Mapa de procesos</a>
-    </li>
-</ul>
+<div id="divContenedor"></div>
 @endsection

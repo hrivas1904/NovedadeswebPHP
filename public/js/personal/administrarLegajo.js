@@ -409,7 +409,10 @@ function cargarSelectoresLegajo(d) {
         if (d.regimen) {
             const $reg = $("#selectorRegimenLegajo");
             const $opt = $reg.find("option").filter(function () {
-                return $(this).text().trim() === String(d.regimen);
+                return (
+                    ($(this).text().match(/\d+/) || [""])[0] ===
+                    String(d.regimen)
+                );
             });
             if ($opt.length) $reg.val($opt.val());
         }
@@ -848,7 +851,7 @@ $(document).on("submit", "#formLegajo", function (e) {
             const texto = $("#selectorRegimenLegajo option:selected")
                 .text()
                 .trim();
-            return { name: "regimen", value: /^\d+$/.test(texto) ? texto : "" };
+            return { name: "regimen", value: (texto.match(/\d+/) || [""])[0] };
         }
         return campo;
     });
@@ -1092,7 +1095,8 @@ $(document).on(
                     position: "top-end",
                     icon: "success",
                     title:
-                        condicion + (nuevo === "1" ? " activada" : " quitada"),
+                        condicion +
+                        (nuevo === "1" ? " activada" : " desactivada"),
                     timer: 1500,
                     showConfirmButton: false,
                 });

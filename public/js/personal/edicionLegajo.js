@@ -120,7 +120,7 @@ function valorUI(cfg) {
     const $el = $(cfg.ui);
     if (cfg.tipo === "regimen") {
         const texto = $el.find("option:selected").text().trim();
-        return /^\d+$/.test(texto) ? texto : ""; // horas semanales
+        return (texto.match(/\d+/) || [""])[0]; // horas semanales: "22 hs" → "22"
     }
     if (cfg.tipo === "sino")
         return $el.val() === "SI" ? "1" : $el.val() === "NO" ? "0" : "";
@@ -142,7 +142,7 @@ function revertirUI(cfg) {
     const v = valorSnapshot(cfg);
     if (cfg.tipo === "regimen") {
         const $opt = $el.find("option").filter(function () {
-            return $(this).text().trim() === v;
+            return ($(this).text().match(/\d+/) || [""])[0] === v;
         });
         $el.val($opt.length ? $opt.val() : "");
         $("#inputHorasDiariasLegajo").val(

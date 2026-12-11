@@ -872,8 +872,8 @@
             </div>
 
             <div class="modal-footer">
+                <button type="button" class="btn btn-tertiary" id="btnGenerarConstancia">Generar constancia</button>
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
-                {{-- el guardado se implementa con la edición --}}
                 <button type="submit" class="btn btn-primary" id="btnGuardarLegajo">Guardar cambios</button>
             </div>
         </form>
