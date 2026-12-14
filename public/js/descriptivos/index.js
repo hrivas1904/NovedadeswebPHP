@@ -165,12 +165,16 @@ function llenarModalDescriptivo(d, competencias) {
 
         // tareas: una viñeta por renglón (solo para mostrar)
         if ($el.data("campo") === "tareas" && texto) {
+            const esSubtitulo = (t) =>
+                /:\s*$/.test(t) || /^alcance de las responsabilidades/i.test(t);
+
             texto = texto
                 .split("\n")
                 .map((t) => t.replace(/^[•\-\*]\s*/, "").trim())
                 .filter(Boolean)
-                .map((t) => "• " + t)
-                .join("\n");
+                .map((t) => (esSubtitulo(t) ? "\n" + t : "• " + t))
+                .join("\n")
+                .trim();
         }
 
         if ($el.is("input, textarea")) {
@@ -341,6 +345,7 @@ $(document).on("click", ".btn-estado-descriptivo", function () {
         title: textos[accion].titulo,
         text: textos[accion].texto,
         icon: "question",
+        target: document.getElementById("modalVerDescriptivo"),
         input: accion === "devolver" ? "textarea" : undefined,
         inputPlaceholder: "Motivo de la devolución",
         inputValidator:
@@ -351,6 +356,8 @@ $(document).on("click", ".btn-estado-descriptivo", function () {
         showCancelButton: true,
         confirmButtonText: "Confirmar",
         cancelButtonText: "Cancelar",
+        confirmButtonColor: "#1DAC8A",
+        cancelButtonColor: "#00558C",
     }).then(function (r) {
         if (!r.isConfirmed) return;
 

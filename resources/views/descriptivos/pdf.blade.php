@@ -117,6 +117,11 @@ $fecha = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('d/m/Y') : null;
         .bloque {
             page-break-inside: avoid;
         }
+
+        .subtitulo {
+            font-weight: bold;
+            margin: 8px 0 2px;
+        }
     </style>
 </head>
 
@@ -171,7 +176,17 @@ $fecha = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('d/m/Y') : null;
     {{-- Tareas --}}
     <h2>Principales tareas y responsabilidades</h2>
     @if ($items = $lineas($d->tareas))
-    <ul>@foreach ($items as $l)<li>{{ $l }}</li>@endforeach</ul>
+    <ul>
+        @foreach ($items as $l)
+        @if (preg_match('/:\s*$/u', $l) || preg_match('/^alcance de las responsabilidades/iu', $l))
+    </ul>
+    <p class="subtitulo">{{ $l }}</p>
+    <ul>
+        @else
+        <li>{{ $l }}</li>
+        @endif
+        @endforeach
+    </ul>
     @else
     <p class="vacio">Sin completar</p>
     @endif

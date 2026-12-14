@@ -430,16 +430,16 @@
             <div class="modal-footer justify-content-between">
 
                 <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-warning btn-estado-descriptivo d-none" data-accion="devolver">
+                    <button type="button" class="btn btn-outline-secondary btn-estado-descriptivo d-none" data-accion="devolver">
                         <i class="fa-solid fa-rotate-left me-1"></i>Devolver a borrador
                     </button>
-                    <button type="button" class="btn btn-outline-primary d-none" id="btnContinuarBorrador">
+                    <button type="button" class="btn btn-outline-secondary d-none" id="btnContinuarBorrador">
                         <i class="fa-solid fa-pen-to-square me-1"></i>Continuar borrador
                     </button>
-                    <button type="button" class="btn btn-info btn-estado-descriptivo d-none" data-accion="validar">
+                    <button type="button" class="btn btn-primary btn-estado-descriptivo d-none" data-accion="validar">
                         <i class="fa-solid fa-check me-1"></i>Validar
                     </button>
-                    <button type="button" class="btn btn-success btn-estado-descriptivo d-none" data-accion="publicar">
+                    <button type="button" class="btn btn-primary btn-estado-descriptivo d-none" data-accion="publicar">
                         <i class="fa-solid fa-paper-plane me-1"></i>Publicar
                     </button>
                 </div>
