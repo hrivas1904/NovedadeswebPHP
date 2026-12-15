@@ -2,8 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Calidad\CalidadController;
+use App\Http\Middleware\VerificarRol;
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', VerificarRol::CALIDAD])->group(function () {
     Route::get('/encuestasCalidad', [CalidadController::class, 'encuestasCalidad'])
         ->name('encuestasCalidad');
 

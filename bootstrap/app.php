@@ -4,6 +4,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\DashboardPublicoMiddleware;
+use App\Http\Middleware\VerificarAccesoLegajo;
+use App\Http\Middleware\VerificarRol;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'dashboard.publico' => DashboardPublicoMiddleware::class,
+            'rol' => VerificarRol::class,
+            'legajo' => VerificarAccesoLegajo::class,
         ]);
     })
 

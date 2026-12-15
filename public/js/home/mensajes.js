@@ -738,6 +738,9 @@ function publicarNotificacion() {
 }
 
 function cargarDashboardDiario() {
+    // Las tarjetas con totales generales solo se muestran a Administrador/a.
+    if (!$("#lblColabsActivos").length) return;
+
     $.ajax({
         url: "/rrhh/home/dashboardDiario",
         type: "GET",

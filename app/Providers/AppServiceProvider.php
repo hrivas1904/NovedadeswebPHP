@@ -61,5 +61,57 @@ class AppServiceProvider extends ServiceProvider
                     && $user->area_id == 16
                 );
         });
+
+        // Administración: mismas reglas que muestran u ocultan cada ítem del menú.
+        Gate::define('acceder-finanzas', fn(User $user): bool => in_array((int) $user->id, [1, 2, 5, 6], true));
+
+        Gate::define(
+            'acceder-compras',
+            fn(User $user): bool => (filled($user->rol) && $user->rol !== 'Colaborador/a')
+                || in_array((int) $user->id, [49, 217], true)
+        );
+
+        Gate::define(
+            'acceder-cobranzas',
+            fn(User $user): bool => (filled($user->rol) && $user->rol !== 'Colaborador/a')
+                || in_array((int) $user->id, [50, 224], true)
+        );
+
+        Gate::define(
+            'acceder-links',
+            fn(User $user): bool => $user->rol === 'Administrador/a'
+                || ((int) $user->area_id === 1 && filled($user->rol) && $user->rol !== 'Colaborador/a')
+        );
+
+        // Datos de un legajo: Administrador/a y L2 todos, Coordinador/a los de su
+        // área, y cualquier usuario el propio.
+        Gate::define('acceder-legajo', function (User $user, int $legajo): bool {
+            if (in_array($user->rol, ['Administrador/a', 'Coordinador/a L2'], true)) {
+                return true;
+            }
+
+            if ($legajo > 0 && (int) $user->legajo === $legajo) {
+                return true;
+            }
+
+            return $user->rol === 'Coordinador/a'
+                && (int) $user->area_id > 0
+                && $this->areaDelLegajo($legajo) === (int) $user->area_id;
+        });
+    }
+
+    /** Misma fuente que PersonalController::verLegajo; sin vínculo cargado, la ficha anterior. */
+    private function areaDelLegajo(int $legajo): int
+    {
+        $idPersonal = DB::table('vinculosxpersonal')->where('legajo', $legajo)
+            ->orderByDesc('activo')->orderByDesc('id')->value('id_personal');
+
+        if ($idPersonal) {
+            $ficha = DB::select('CALL SP_VER_LEGAJO(?)', [$idPersonal]);
+
+            return (int) ($ficha[0]->id_area ?? 0);
+        }
+
+        return (int) DB::table('empleados')->where('LEGAJO', $legajo)->value('ID_AREA');
     }
 }

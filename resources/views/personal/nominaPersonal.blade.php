@@ -1263,6 +1263,25 @@
 <script src="{{ asset('js/personal/nuevaAltaPersonal.js') }}"></script>
 <script src="{{ asset('js/personal/generarConstanciaPdf.js') }}"></script>
 
+@if (Auth::user()->rol !== 'Administrador/a')
+{{-- cuentas bancarias y puestos: solo los edita Administrador/a (ver docs/permisos/mapeo-rol-rutas.md) --}}
+<style>
+    #btnMostraDivNuevaCuenta,
+    .btn-editar-cuenta,
+    .btn-eliminar-cuenta,
+    #btnAgregarPuestoTramo,
+    .btn-cerrar-puesto-tramo,
+    .btn-quitar-puesto-tramo {
+        display: none !important;
+    }
+
+    #contenedorCuentasBancarias,
+    #tbPuestosLegajo {
+        pointer-events: none;
+    }
+</style>
+@endif
+
 <script>
     const USER_ROLE = "{{ Auth::user()->rol }}";
     const USER_AREA_ID = "{{ Auth::user()->area_id }}";

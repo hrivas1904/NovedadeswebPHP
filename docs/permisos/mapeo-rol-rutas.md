@@ -1,12 +1,14 @@
-# Mapeo rol → rutas (propuesta, sin implementar)
+# Mapeo rol → rutas
 
-Generado el 2026-12-15 a partir de `php artisan route:list` (493 rutas). Cada ruta aparece en un solo grupo.
+Aprobado por Francisco Fernández e implementado el 2026-12-15, sobre las 493 rutas de `php artisan route:list`. Cada ruta aparece en un solo grupo.
+
+**Al agregar una ruta nueva** hay que ponerle su control: solo con `auth`, entra cualquier usuario con sesión. Los roles están en `App\Http\Middleware\VerificarRol` (`->middleware(VerificarRol::ADMIN)`), los permisos por área o usuario en los Gates de `AppServiceProvider`, y el control de legajo en `App\Http\Middleware\VerificarAccesoLegajo`.
 
 | Grupo | Quién entra | Cómo se aplica | Rutas |
 |---|---|---|---|
 | PUB | Público (sin sesión) | Sin cambios: login, alta de usuario, restaurar clave y enlaces con token | 16 |
 | TODOS | Todos los usuarios con sesión | `auth` | 42 |
-| PROPIO | Todos, solo con su propio legajo | `auth` + control de legajo en el controlador (Administrador/a puede ver cualquiera) | 9 |
+| PROPIO | Todos, solo con su propio legajo | `auth` + middleware `legajo:` (Gate `acceder-legajo`) | 9 |
 | ADMIN | Solo Administrador/a | `rol:Administrador/a` | 162 |
 | COORD | Administrador/a, Coordinador/a, Coordinador/a L2 | `rol:Administrador/a,Coordinador/a,Coordinador/a L2` | 51 |
 | L2 | Administrador/a, Coordinador/a L2 | `rol:Administrador/a,Coordinador/a L2` | 9 |
@@ -18,7 +20,7 @@ Generado el 2026-12-15 a partir de `php artisan route:list` (493 rutas). Cada ru
 
 ## Ítems del menú
 
-| Ítem del menú | Quién lo ve hoy | Grupo propuesto para sus rutas |
+| Ítem del menú | Quién lo ve | Grupo de sus rutas |
 |---|---|---|
 | RRHH: Dashboard | Administrador/a | ADMIN |
 | Mi legajo | Todos | TODOS; familiares y req. alimentarios en PROPIO |
@@ -44,13 +46,13 @@ Generado el 2026-12-15 a partir de `php artisan route:list` (493 rutas). Cada ru
 
 Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar` o `rrhh/configuraciones`) quedan en ADMIN, salvo las de tickets y otras de uso general. El cronograma nuevo (`/rrhh/cronograma`) queda fuera: tiene sus propios controles y se trata en otra sesión.
 
-## Criterios que se aprueban junto con el mapeo
+## Criterios aprobados
 
-1. **Rutas sin sesión.** Las 23 rutas de `routes/core.php` marcadas "hoy sin `auth`" pasan a exigir sesión.
+1. **Rutas sin sesión.** Las 23 rutas de `routes/core.php` marcadas "antes sin `auth`" exigen sesión.
 2. **Grupo PROPIO.** Cada usuario accede solo a su legajo. Administrador/a y Coordinador/a L2 acceden a todos; Coordinador/a, a los de su área.
-3. **Cuentas bancarias, préstamos y novedades del legajo.** Siguen visibles para coordinadores, pero limitadas a su área, igual que `verLegajo`.
+3. **Cuentas bancarias, préstamos y novedades del legajo.** Siguen visibles para coordinadores, pero limitadas a su área, igual que `verLegajo`. Incluye los comprobantes adjuntos a las novedades.
 4. **Excepciones por ID.** Se conservan las que ya están en el código aunque el usuario sea Colaborador/a: 49 y 217 en compras, 50 y 224 en cobranzas. Esos IDs no existen en `desarrollo`, así que no se pudo ver su rol.
-5. **Inicio.** `rrhh/home/dashboardDiario` queda en ADMIN, y el inicio deja de pedirlo para los demás roles, que no ven esas tarjetas.
+5. **Inicio.** `rrhh/home/dashboardDiario` queda en ADMIN, y el inicio no lo pide para los demás roles, que no ven esas tarjetas.
 
 ## PUB: Público (sin sesión)
 
@@ -73,19 +75,19 @@ Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar`
 
 ## TODOS: Todos los usuarios con sesión
 
-- `POST /alertas/leida` **(hoy sin `auth`)**
-- `POST /alertas/limpiar` **(hoy sin `auth`)**
-- `GET /alertas/listar` **(hoy sin `auth`)**
-- `GET /alertas/listarTodasAlertas` **(hoy sin `auth`)**
-- `POST /alertas/marcarLeidaMasivo` **(hoy sin `auth`)**
-- `GET /cumpleannios` **(hoy sin `auth`)**
-- `GET /eventosProgramados/lista` **(hoy sin `auth`)**
-- `GET /feriados/lista` **(hoy sin `auth`)**
+- `POST /alertas/leida` **(antes sin `auth`)**
+- `POST /alertas/limpiar` **(antes sin `auth`)**
+- `GET /alertas/listar` **(antes sin `auth`)**
+- `GET /alertas/listarTodasAlertas` **(antes sin `auth`)**
+- `POST /alertas/marcarLeidaMasivo` **(antes sin `auth`)**
+- `GET /cumpleannios` **(antes sin `auth`)**
+- `GET /eventosProgramados/lista` **(antes sin `auth`)**
+- `GET /feriados/lista` **(antes sin `auth`)**
 - `GET /index`
-- `GET /notificaciones/lista` **(hoy sin `auth`)**
-- `GET /notificaciones/panel` **(hoy sin `auth`)**
-- `GET /notificaciones/ver/{id}` **(hoy sin `auth`)**
-- `POST /push/subscribe` **(hoy sin `auth`)**
+- `GET /notificaciones/lista` **(antes sin `auth`)**
+- `GET /notificaciones/panel` **(antes sin `auth`)**
+- `GET /notificaciones/ver/{id}` **(antes sin `auth`)**
+- `POST /push/subscribe` **(antes sin `auth`)**
 - `POST /rrhh/actualizarMiLegajo`
 - `GET /rrhh/ayuda`
 - `POST /rrhh/descriptivos/mi-descriptivo/aceptar`
@@ -130,13 +132,13 @@ Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar`
 
 ## ADMIN: Solo Administrador/a
 
-- `PATCH /actualizarCaracterCronoFeriado` **(hoy sin `auth`)**
-- `PATCH /actualizarVerificadoCronoFeriado` **(hoy sin `auth`)**
+- `PATCH /actualizarCaracterCronoFeriado` **(antes sin `auth`)**
+- `PATCH /actualizarVerificadoCronoFeriado` **(antes sin `auth`)**
 - `GET /configuracion/roles/lista`
 - `GET /configuracion/roles/{rolId}/permisos/{slugModulo}`
 - `GET /configuracion/rolesPermisosView`
-- `GET /log/listarLogTransaccional` **(hoy sin `auth`)**
-- `GET /log/vista` **(hoy sin `auth`)**
+- `GET /log/listarLogTransaccional` **(antes sin `auth`)**
+- `GET /log/vista` **(antes sin `auth`)**
 - `POST /rrhh/abrirAnnioCronoPeriodo`
 - `POST /rrhh/abrirCronoPeriodo`
 - `PATCH /rrhh/actualizarCaracterCronoFeriado`
@@ -362,7 +364,7 @@ Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar`
 ## CALIDAD: Administrador/a, Supervisor/a Calidad
 
 - `POST /avisos/enviar`
-- `POST /calendario/agendarEvento` **(hoy sin `auth`)**
+- `POST /calendario/agendarEvento` **(antes sin `auth`)**
 - `GET /calidad/altaDireccion/index`
 - `GET /calidad/dashboard/completo`
 - `GET /calidad/dashboard/resultados`
@@ -374,12 +376,12 @@ Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar`
 - `GET /calidad/encuestas/tipos`
 - `GET /calidad/encuestasCalidad`
 - `GET /calidad/respuestasEncuestas`
-- `POST /eventosProgramados/editar` **(hoy sin `auth`)**
-- `POST /eventosProgramados/eliminar` **(hoy sin `auth`)**
-- `GET /eventosProgramados/verDetalle/{idEvento}` **(hoy sin `auth`)**
-- `POST /notificaciones/borrar` **(hoy sin `auth`)**
-- `POST /notificaciones/editar` **(hoy sin `auth`)**
-- `POST /notificaciones/publicar` **(hoy sin `auth`)**
+- `POST /eventosProgramados/editar` **(antes sin `auth`)**
+- `POST /eventosProgramados/eliminar` **(antes sin `auth`)**
+- `GET /eventosProgramados/verDetalle/{idEvento}` **(antes sin `auth`)**
+- `POST /notificaciones/borrar` **(antes sin `auth`)**
+- `POST /notificaciones/editar` **(antes sin `auth`)**
+- `POST /notificaciones/publicar` **(antes sin `auth`)**
 - `GET /rrhh/eventos/exportarConfirmacionesExcel`
 - `GET /rrhh/listarAsistencias`
 - `GET /rrhh/mejores3xGrupo`

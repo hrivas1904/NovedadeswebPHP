@@ -13,16 +13,13 @@ use App\Http\Controllers\Administracion\ConciliacionesController;
 use App\Http\Controllers\Administracion\CopagosController;
 use App\Http\Controllers\Administracion\LinksController;
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'can:acceder-compras'])->group(function () {
     //DOLARAPI.COM
     Route::get('/obtenerValorDolarOficial', [ComprasController::class, 'obtenerValorDolarOficial']);
 
     //COMPRAS
     Route::get('/pedidosComprasView', [ComprasController::class, 'pedidosComprasView'])->name('pedidosComprasView');
     Route::get('/panelAdminView', [ComprasController::class, 'panelAdminView'])->name('panelAdminView');
-    Route::get('/productosProveedoresView', [ComprasController::class, 'productosProveedoresView'])->name('productosProveedoresView');
-    Route::get('/productosView', [ComprasController::class, 'productosView'])->name('productosView');
-    Route::get('/proveedoresView', [ComprasController::class, 'proveedoresView'])->name('proveedoresView');
     Route::get('/compras/centros-costo/listar', [ComprasController::class, 'listarCentrosCosto'])->name('compras.listarCentrosCosto');
     Route::get('/compras/proveedores/listar', [ComprasController::class, 'listarProveedores'])->name('compras.listarProveedores');
     Route::get('/compras/productos/listar', [ComprasController::class, 'listarProductos'])->name('compras.listarProductos');
@@ -34,10 +31,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/compras/ver/{id}', [ComprasController::class, 'verDetallePedido']);
     Route::get('/compras/{id}/adjuntos/{tipo?}', [ComprasController::class, 'listarAdjuntos'])->name('compras.adjuntos.listar');
     Route::post('/compras/{id}/orden-compra', [ComprasController::class, 'subirOrdenCompra'])->name('compras.ordenCompra.subir');
-    Route::post('/compras/productos/crear', [ComprasController::class, 'crearProducto'])->name('compras.crearProducto');
-    Route::post('/compras/productos/editar', [ComprasController::class, 'editarProducto'])->name('compras.editarProducto');
-    Route::post('/compras/proveedores/crear', [ComprasController::class, 'crearProveedor'])->name('compras.crearProveedor');
-    Route::post('/compras/proveedores/editar', [ComprasController::class, 'editarProveedor'])->name('compras.editarProveedor');
     Route::post('/compras/aprobar-gerente', [ComprasController::class, 'aprobarPedidoGerente']);
     Route::get('pedidos/{pedido}/listarObservaciones', [ComprasController::class, 'listarObservaciones'])->name('pedidos.observaciones.index');
     Route::post('pedidos/{pedido}/agregarObservaciones', [ComprasController::class, 'crearObservacion'])->name('pedidos.observaciones.store');
@@ -52,6 +45,17 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/compras/{id}/remito', [ComprasController::class, 'subirRemito']);
     Route::get('/compras/{id}/remitos', [ComprasController::class, 'listarRemitos']);
     Route::delete('/compras/remitos/{id}', [ComprasController::class, 'eliminarRemito']);
+});
+
+Route::middleware(['auth', 'can:acceder-finanzas'])->group(function () {
+    //PRODUCTOS Y PROVEEDORES
+    Route::get('/productosProveedoresView', [ComprasController::class, 'productosProveedoresView'])->name('productosProveedoresView');
+    Route::get('/productosView', [ComprasController::class, 'productosView'])->name('productosView');
+    Route::get('/proveedoresView', [ComprasController::class, 'proveedoresView'])->name('proveedoresView');
+    Route::post('/compras/productos/crear', [ComprasController::class, 'crearProducto'])->name('compras.crearProducto');
+    Route::post('/compras/productos/editar', [ComprasController::class, 'editarProducto'])->name('compras.editarProducto');
+    Route::post('/compras/proveedores/crear', [ComprasController::class, 'crearProveedor'])->name('compras.crearProveedor');
+    Route::post('/compras/proveedores/editar', [ComprasController::class, 'editarProveedor'])->name('compras.editarProveedor');
 
     //DASHBOARD
     Route::get('/homeView', [DashboardController::class, 'homeView'])->name('homeViewFinance');
@@ -153,7 +157,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/conciliacion/pagos-honorarios/confirmar', [ConciliacionesController::class, 'confirmarPagosHonorarios'])->name('conciliacion.pagosHonorarios.confirmar');
 
     Route::post('/conciliacion/movimiento/{id}/comentario', [ConciliacionesController::class, 'actualizarComentario'])->name('conciliacion.comentario');
+});
 
+Route::middleware(['auth', 'can:acceder-cobranzas'])->group(function () {
     //COPAGOS IPS
     Route::get('/copagos/index', [CopagosController::class, 'vistaCopagos'])->name('copagos.index');
     Route::post('/copagos/liquidacion', [CopagosController::class, 'cargarLiquidacion'])->name('cargarLiquidacion');
@@ -168,7 +174,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/copagos/snapshot', [CopagosController::class, 'guardarSnapshot'])->name('guardarSnapshot');
     Route::post('/nombre', [CopagosController::class, 'corregirNombre'])->name('corregirNombre');
     Route::post('/cambiar-periodo', [CopagosController::class, 'cambiarPeriodo'])->name('cambiarPeriodo');
+});
 
+Route::middleware(['auth', 'can:acceder-links'])->group(function () {
     //LINKS
     Route::get('/links/index', [LinksController::class, 'index'])->name('links.index');
     Route::get('/links/obtenerLinksImportacion', [LinksController::class, 'obtenerLinksImportacion']);

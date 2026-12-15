@@ -3,8 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Core\ConfigController;
 use PSpell\Config;
+use App\Http\Middleware\VerificarRol;
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', VerificarRol::ADMIN])->group(function () {
 
     //VISTAS GENERALES
     Route::get('/rolesPermisosView', [ConfigController::class, 'rolesPermisosView'])->name('rolesPermisosView');
