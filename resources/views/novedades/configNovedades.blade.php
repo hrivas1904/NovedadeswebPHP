@@ -65,10 +65,10 @@
                     <th>ID</th>
                     <th>CÓDIGO</th>
                     <th>NOVEDAD</th>
+                    <th>ABREVIATURA</th>
                     <th>TIPO DE VALOR</th>
                     <th>LÍMITE</th>
                     <th class="text-center">FINNEGANS</th>
-                    <th>ABREVIATURA</th>
                     <th class="text-center">ESTADO</th>
                 </tr>
             </thead>
