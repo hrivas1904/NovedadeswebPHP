@@ -39,7 +39,16 @@ function cargarNovedades() {
                     width: "25%",
                     render: function (data) {
                         return `
-                            <input type="text" class="form-control inputNovedad" value="${data ?? ""}" data-campo="nombreNovedad">       
+                            <input type="text" class="form-control inputNovedad" value="${data ?? ""}" data-campo="nombreNovedad">
+                        `;
+                    },
+                },
+                {
+                    data: "abreviatura",
+                    width: "10%",
+                    render: function (data) {
+                        return `
+                            <input type="text" class="form-control inputNovedad" value="${data ?? ""}" data-campo="abreviaturaNovedad">
                         `;
                     },
                 },
@@ -76,15 +85,6 @@ function cargarNovedades() {
                             <div class="form-check form-switch">
                                 <input class="form-check-input switch-finnegans inputNovedad" type="checkbox" ${isChecked} data-campo="finnegansNovedad">
                             </div>
-                        `;
-                    },
-                },
-                {
-                    data: "abreviatura",
-                    width: "10%",
-                    render: function (data) {
-                        return `
-                            <input type="text" class="form-control inputNovedad" value="${data ?? ""}" data-campo="abreviaturaNovedad">       
                         `;
                     },
                 },

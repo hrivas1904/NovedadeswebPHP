@@ -9,6 +9,7 @@ use App\Http\Controllers\RRHH\GeoController;
 use App\Http\Controllers\Core\TicketController;
 use App\Http\Controllers\RRHH\ParametrosController;
 use App\Http\Controllers\RRHH\CronogramaController;
+use App\Http\Controllers\RRHH\Cronograma\CronogramaController as CronogramaNuevoController;
 use App\Http\Controllers\RRHH\DescriptivosController;
 use App\Http\Controllers\RRHH\ZktecoController;
 use App\Http\Controllers\RRHH\MedicosController;
@@ -39,9 +40,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/nominaPersonalBaja', [PersonalController::class, 'nominaPersonalBaja'])
         ->name('nominaPersonalBaja')->middleware(VerificarRol::ADMIN);
-
-    Route::get('/cronograma', [PersonalController::class, 'cronogramaPersonal'])
-        ->name('cronogramaPersonal')->middleware(VerificarRol::ADMIN);
 
     Route::get('/registroAsistencia', [PersonalController::class, 'registroAsistencia'])
         ->name('registroAsistencia')->middleware(VerificarRol::ADMIN);
@@ -428,7 +426,34 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/personal/cerrarPuestoTramo',          [PersonalController::class, 'cerrarPuestoTramo'])->name('personal.cerrarPuestoTramo')->middleware(VerificarRol::ADMIN);
     Route::post('/personal/quitarPuestoTramo',          [PersonalController::class, 'quitarPuestoTramo'])->name('personal.quitarPuestoTramo')->middleware(VerificarRol::ADMIN);
 
-    //CRONOGRAMAS DE TRABAJO
+    // CRONOGRAMA DE TRABAJO (módulo nuevo, tablas CRONOG_ y SP_CRONOG_)
+    Route::prefix('cronograma')->name('cronograma.')->controller(CronogramaNuevoController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/datos', 'datos')->name('datos');
+        Route::get('/periodos', 'periodos')->name('periodos');
+        Route::get('/grilla/{periodo}', 'grilla')->name('grilla');
+
+        Route::post('/periodos', 'abrirPeriodo')->name('periodos.abrir');
+        Route::post('/periodos/anio', 'abrirAnio')->name('periodos.anio');
+        Route::patch('/periodos/{periodo}/visible', 'visiblePeriodo')->name('periodos.visible');
+        Route::delete('/periodos/{periodo}', 'eliminarPeriodo')->name('periodos.eliminar');
+
+        Route::post('/dotacion', 'guardarDotacion')->name('dotacion');
+        Route::post('/slots', 'asignarSlot')->name('slots.asignar');
+        Route::patch('/slots/{id}/persona', 'cambiarSlot')->whereNumber('id')->name('slots.cambiar');
+        Route::patch('/slots/{id}/rol', 'rolSlot')->whereNumber('id')->name('slots.rol');
+        Route::patch('/slots/{id}/mover', 'moverSlot')->whereNumber('id')->name('slots.mover');
+        Route::delete('/slots/{id}', 'quitarSlot')->whereNumber('id')->name('slots.quitar');
+        Route::delete('/slots/{id}/dias', 'limpiarSlot')->whereNumber('id')->name('slots.limpiar');
+        Route::post('/slots/{id}/dias', 'guardarDias')->whereNumber('id')->name('slots.dias');
+        Route::post('/copiar-mes', 'copiarMes')->name('copiarMes');
+        Route::post('/restaurar', 'restaurar')->name('restaurar');
+
+        Route::patch('/conceptos/{id}', 'editarConcepto')->whereNumber('id')->name('conceptos.editar');
+        Route::patch('/feriados/{id}', 'editarFeriado')->whereNumber('id')->name('feriados.editar');
+    });
+
+    //CRONOGRAMAS DE TRABAJO (versión anterior, se retira en la fase 6)
     Route::get('/cronogramaTrabajo', [CronogramaController::class, 'viewCronograma'])->name('cronogramaTrabajo')->middleware(VerificarRol::ADMIN);
     Route::get('/cronogramaAreas', [CronogramaController::class, 'viewCronogramaAreas'])->name('viewCronogramaAreas')->middleware(VerificarRol::ADMIN);
 

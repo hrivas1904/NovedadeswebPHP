@@ -1,6 +1,6 @@
 # Mapeo rol → rutas
 
-Aprobado por Francisco Fernández e implementado el 2026-12-15, sobre las 493 rutas de `php artisan route:list`. Cada ruta aparece en un solo grupo.
+Aprobado por Francisco Fernández e implementado el 2026-12-15, sobre las 493 rutas de `php artisan route:list`; al integrar el cronograma nuevo se quitó la versión anterior de `/rrhh/cronograma` y quedaron 492. Cada ruta aparece en un solo grupo.
 
 **Al agregar una ruta nueva** hay que ponerle su control: solo con `auth`, entra cualquier usuario con sesión. Los roles están en `App\Http\Middleware\VerificarRol` (`->middleware(VerificarRol::ADMIN)`), los permisos por área o usuario en los Gates de `AppServiceProvider`, y el control de legajo en `App\Http\Middleware\VerificarAccesoLegajo`.
 
@@ -9,7 +9,7 @@ Aprobado por Francisco Fernández e implementado el 2026-12-15, sobre las 493 ru
 | PUB | Público (sin sesión) | Sin cambios: login, alta de usuario, restaurar clave y enlaces con token | 16 |
 | TODOS | Todos los usuarios con sesión | `auth` | 42 |
 | PROPIO | Todos, solo con su propio legajo | `auth` + middleware `legajo:` (Gate `acceder-legajo`) | 9 |
-| ADMIN | Solo Administrador/a | `rol:Administrador/a` | 162 |
+| ADMIN | Solo Administrador/a | `rol:Administrador/a` | 161 |
 | COORD | Administrador/a, Coordinador/a, Coordinador/a L2 | `rol:Administrador/a,Coordinador/a,Coordinador/a L2` | 51 |
 | L2 | Administrador/a, Coordinador/a L2 | `rol:Administrador/a,Coordinador/a L2` | 9 |
 | CALIDAD | Administrador/a, Supervisor/a Calidad | `rol:Administrador/a,Supervisor/a Calidad` | 25 |
@@ -44,7 +44,7 @@ Aprobado por Francisco Fernández e implementado el 2026-12-15, sobre las 493 ru
 | Administrar usuarios, Log de transacciones | Administrador/a | ADMIN |
 | Inicio: avisos y eventos | Los ven todos; los publican Administrador/a y Supervisor/a Calidad | TODOS para leer, CALIDAD para escribir |
 
-Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar` o `rrhh/configuraciones`) quedan en ADMIN, salvo las de tickets y otras de uso general. El cronograma nuevo (`/rrhh/cronograma`) queda fuera: tiene sus propios controles y se trata en otra sesión.
+Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar` o `rrhh/configuraciones`) quedan en ADMIN, salvo las de tickets y otras de uso general. El cronograma nuevo (`/rrhh/cronograma`, 20 rutas) queda fuera: exige sesión y tiene sus propios controles en `CronogramaController`.
 
 ## Criterios aprobados
 
@@ -174,7 +174,6 @@ Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar`
 - `POST /rrhh/crearCronoPuesto`
 - `DELETE /rrhh/cronoPeriodo/{periodo}`
 - `PATCH /rrhh/cronoPeriodo/{periodo}/visible`
-- `GET /rrhh/cronograma`
 - `GET /rrhh/cronogramaAreas`
 - `GET /rrhh/cronogramaTrabajo`
 - `POST /rrhh/cuentas/actualizar`

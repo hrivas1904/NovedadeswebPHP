@@ -196,7 +196,7 @@
                                 <li><a class="submenu-link" href="{{ route('rrhh.calendarioServicios') }}">Calendario recepción</a></li>
                                 @endif
                                 @if (Auth::user()->rol === 'Administrador/a')
-                                <li><a class="submenu-link" href="{{ route('rrhh.cronogramaTrabajo') }}">Cronograma de trabajo</a></li>
+                                <li><a class="submenu-link" href="{{ route('rrhh.cronograma.index') }}">Cronograma de trabajo</a></li>
                                 <li><a class="submenu-link" href="{{ route('rrhh.zkteco') }}">Marcaciones</a></li>
                                 <li><a class="submenu-link" href="{{ route('rrhh.medicos') }}">Médicos</a></li>
                                 <li><a class="submenu-link" href="{{ route('rrhh.monotributistas') }}">Monotributistas</a></li>
