@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -17,12 +19,34 @@ use Illuminate\Support\Facades\Log;
  * Cada escritura registra su propia fila en log_transactions dentro del SP.
  *
  * Permisos:
+ *  - Solo entran los roles de ROLES_ACCESO; el resto recibe 403.
  *  - Administrador/a: todas las áreas y la Configuración.
- *  - Resto de los roles: solo el área del usuario (users.area_id), sin Configuración.
+ *  - Coordinadores: solo el área del usuario (users.area_id), sin Configuración.
+ *    Del personal de otras áreas reciben solo lo que la grilla necesita
+ *    (sin fecha de nacimiento, género ni datos de contratación).
  */
-class CronogramaController extends Controller
+class CronogramaController extends Controller implements HasMiddleware
 {
     private const ROL_ADMIN = 'Administrador/a';
+
+    /** Roles que pueden abrir el cronograma. */
+    private const ROLES_ACCESO = ['Administrador/a', 'Coordinador/a', 'Coordinador/a L2'];
+
+    /** Datos personales que solo se envían del personal de las áreas propias. */
+    private const DATOS_RESERVADOS = ['nac', 'genero', 'titulo', 'convenio', 'coordinador', 'ingreso', 'prueba', 'egreso'];
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(function ($request, $next) {
+                if (!in_array(Auth::user()?->rol, self::ROLES_ACCESO, true)) {
+                    abort(403, 'No tenés acceso al cronograma de trabajo.');
+                }
+
+                return $next($request);
+            }),
+        ];
+    }
 
     // ------------------------------------------------------------------
     // Pantalla y datos
@@ -62,7 +86,7 @@ class CronogramaController extends Controller
                 'conceptos' => DB::select('CALL SP_CRONOG_CONCEPTOS_LISTAR()'),
                 'feriados' => DB::select('CALL SP_CRONOG_FERIADOS_LISTAR()'),
                 'periodos' => DB::select('CALL SP_CRONOG_PERIODOS_LISTAR()'),
-                'personal' => DB::select('CALL SP_CRONOG_PERSONAL_LISTAR()'),
+                'personal' => $this->personalVisible(array_map(fn ($a) => (int) $a->id_area, $areas)),
             ];
         });
     }
@@ -281,6 +305,29 @@ class CronogramaController extends Controller
     // ------------------------------------------------------------------
     // Auxiliares
     // ------------------------------------------------------------------
+
+    /**
+     * Maestro de personal. Van todas las personas (para elegir apoyos de otras áreas y
+     * detectar dobles asignaciones), pero a un coordinador no se le mandan los datos
+     * personales de quienes no son de su área.
+     */
+    private function personalVisible(array $areasPropias): array
+    {
+        $personal = DB::select('CALL SP_CRONOG_PERSONAL_LISTAR()');
+        if ($this->esAdmin()) {
+            return $personal;
+        }
+
+        foreach ($personal as $p) {
+            if (!in_array((int) $p->id_area, $areasPropias, true)) {
+                foreach (self::DATOS_RESERVADOS as $campo) {
+                    $p->{$campo} = null;
+                }
+            }
+        }
+
+        return $personal;
+    }
 
     private function esAdmin(): bool
     {
