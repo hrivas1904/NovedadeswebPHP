@@ -127,4 +127,4 @@ No cambia el comportamiento: la edición identifica el campo por `data-campo`, n
 | Coordinador/a (id 4, Enfermería) | 200, sin Configuración | 90 personas de Enfermería con datos completos; 140 de otras áreas sin datos personales |
 | Colaborador/a (id 23) | 403 | 403 (también la grilla) |
 
-**Pendiente:** el ítem del menú sigue visible solo para Administrador/a. Para que los coordinadores lleguen desde el menú hay que ampliar esa condición en `layouts/app.blade.php`, lo que queda para la revisión de permisos por rol del sitio.
+**Menú (resuelto):** con el control de acceso por rol, el ítem "Cronograma de trabajo" es visible también para Coordinador/a y Coordinador/a L2 (`layouts/app.blade.php`). Detalle en `docs/permisos/mapeo-rol-rutas.md`.
