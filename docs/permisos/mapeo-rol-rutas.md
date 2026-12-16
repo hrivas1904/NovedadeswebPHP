@@ -29,6 +29,7 @@ Aprobado por Francisco Fernández e implementado el 2026-12-15, sobre las 493 ru
 | Descriptivos | Administrador/a, Coordinador/a, Coordinador/a L2 | COORD; alta en ADMIN |
 | Evaluaciones de desempeño | Administrador/a, Coordinador/a, Coordinador/a L2 | COORD; generar período y asignar evaluador en ADMIN |
 | Calendario recepción | Administrador/a, Coordinador/a L2 | L2 |
+| Cronograma de trabajo (nuevo) | Administrador/a, Coordinador/a, Coordinador/a L2 | `VerificarRol::COORD` |
 | Cronograma de trabajo (versión anterior), Marcaciones, Médicos, Monotributistas | Administrador/a | ADMIN |
 | Votaciones | Administrador/a, Supervisor/a Calidad | CALIDAD |
 | Mis novedades | Todos | TODOS; detalle de una novedad en PROPIO |
