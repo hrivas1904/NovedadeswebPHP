@@ -92,7 +92,7 @@ Todas dentro del grupo `rrhh`. Las URL quedan en `/rrhh/cronograma/...` y los no
 | PATCH | `/conceptos/{id}` | Comportamiento de una novedad | sí |
 | PATCH | `/feriados/{id}` | Carácter y verificado | sí |
 
-**Permisos.** El rol `Administrador/a` ve todas las áreas y el botón Configuración. El resto de los roles ve solo el área de su usuario (`users.area_id`), y el botón Configuración no se dibuja. El controller rechaza con 403 cualquier escritura sobre otra área y cualquier cambio de configuración de alguien que no sea administrador.
+**Permisos.** Solo entran `Administrador/a`, `Coordinador/a` y `Coordinador/a L2`; el resto recibe 403. El administrador ve todas las áreas y el botón Configuración. Los coordinadores ven solo el área de su usuario (`users.area_id`), sin el botón Configuración, y del personal de otras áreas no reciben datos personales (ver `02-cambios.md`, "Correcciones tras el testing del sitio"). El controller rechaza con 403 cualquier escritura sobre otra área y cualquier cambio de configuración de alguien que no sea administrador.
 
 ## 5. La pantalla
 

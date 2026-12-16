@@ -40,9 +40,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/nominaPersonalBaja', [PersonalController::class, 'nominaPersonalBaja'])
         ->name('nominaPersonalBaja');
 
-    Route::get('/cronograma', [PersonalController::class, 'cronogramaPersonal'])
-        ->name('cronogramaPersonal');
-
     Route::get('/registroAsistencia', [PersonalController::class, 'registroAsistencia'])
         ->name('registroAsistencia');
 

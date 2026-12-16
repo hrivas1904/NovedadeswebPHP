@@ -105,3 +105,26 @@ No cambia el comportamiento: la edición identifica el campo por `data-campo`, n
 **Sin cambios:**
 - El ítem sigue visible solo para el rol Administrador/a, igual que antes.
 - La pantalla vieja sigue accesible por su URL hasta la fase 6.
+
+## 2026-12-15 · Correcciones tras el testing del sitio
+
+**1. Choque de rutas.** `GET /rrhh/cronograma` ya existía como la ruta vieja `rrhh.cronogramaPersonal` (`PersonalController::cronogramaPersonal`), y la ruta nueva la pisaba.
+- Se quitó la ruta vieja de `routes/rrhh.php`.
+- No se usaba en ningún lado y su vista (`personal.cronogramaPersonal`) no existe.
+- El método del controller viejo queda sin ruta; se retira en la fase 6.
+
+**2. Acceso al módulo.** Antes podía entrar cualquier usuario logueado. Ahora (`CronogramaController`, middleware propio vía `HasMiddleware`):
+- solo entran los roles `Administrador/a`, `Coordinador/a` y `Coordinador/a L2`;
+- el resto recibe 403 con "No tenés acceso al cronograma de trabajo.", tanto en la pantalla como en todos los endpoints.
+
+**3. Datos de personal.** Para quien no es administrador, `/datos` sigue mandando a todo el personal, porque hace falta para elegir apoyos de otras áreas y para detectar dobles asignaciones. Pero de las personas de otras áreas va con estos campos vacíos: fecha de nacimiento, género, título, convenio, coordinador, ingreso, fin del período de prueba y egreso. Del personal de su área llega todo, para la ficha de la persona.
+
+**Prueba (desarrollo):**
+
+| Usuario | Pantalla | `/datos` |
+|---|---|---|
+| Administrador/a (id 2) | 200, con Configuración | 230 personas, todas con datos completos |
+| Coordinador/a (id 4, Enfermería) | 200, sin Configuración | 90 personas de Enfermería con datos completos; 140 de otras áreas sin datos personales |
+| Colaborador/a (id 23) | 403 | 403 (también la grilla) |
+
+**Pendiente:** el ítem del menú sigue visible solo para Administrador/a. Para que los coordinadores lleguen desde el menú hay que ampliar esa condición en `layouts/app.blade.php`, lo que queda para la revisión de permisos por rol del sitio.
