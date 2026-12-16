@@ -427,7 +427,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/personal/quitarPuestoTramo',          [PersonalController::class, 'quitarPuestoTramo'])->name('personal.quitarPuestoTramo')->middleware(VerificarRol::ADMIN);
 
     // CRONOGRAMA DE TRABAJO (módulo nuevo, tablas CRONOG_ y SP_CRONOG_)
-    Route::prefix('cronograma')->name('cronograma.')->controller(CronogramaNuevoController::class)->group(function () {
+    Route::prefix('cronograma')->name('cronograma.')->middleware(VerificarRol::COORD)->controller(CronogramaNuevoController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/datos', 'datos')->name('datos');
         Route::get('/periodos', 'periodos')->name('periodos');

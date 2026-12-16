@@ -44,7 +44,7 @@ Aprobado por Francisco Fernández e implementado el 2026-12-15, sobre las 493 ru
 | Administrar usuarios, Log de transacciones | Administrador/a | ADMIN |
 | Inicio: avisos y eventos | Los ven todos; los publican Administrador/a y Supervisor/a Calidad | TODOS para leer, CALIDAD para escribir |
 
-Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar` o `rrhh/configuraciones`) quedan en ADMIN, salvo las de tickets y otras de uso general. El cronograma nuevo (`/rrhh/cronograma`, 20 rutas) queda fuera: exige sesión y tiene sus propios controles en `CronogramaController`.
+Las rutas que ninguna pantalla del menú usa (por ejemplo `rrhh/personal/listar` o `rrhh/configuraciones`) quedan en ADMIN, salvo las de tickets y otras de uso general. El cronograma nuevo (`/rrhh/cronograma`, 20 rutas) no está en los listados de abajo. Entran Administrador/a, Coordinador/a y Coordinador/a L2 (`VerificarRol::COORD`, aprobado el 2026-12-15); además, `CronogramaController` limita los cambios al área del usuario y la configuración a Administrador/a.
 
 ## Criterios aprobados
 

@@ -48,6 +48,7 @@ class PermisosPorRolTest extends TestCase
         $this->assertEntran(['Administrador/a'], '/rrhh/dashboard');
         $this->assertEntran(['Administrador/a'], '/log/listarLogTransaccional');
         $this->assertEntran(['Administrador/a', 'Coordinador/a', 'Coordinador/a L2'], '/rrhh/nomina');
+        $this->assertEntran(['Administrador/a', 'Coordinador/a', 'Coordinador/a L2'], '/rrhh/cronograma/datos');
         $this->assertEntran(['Administrador/a', 'Coordinador/a L2'], '/rrhh/calendario-servicios');
         $this->assertEntran(['Administrador/a', 'Supervisor/a Calidad'], '/calidad/encuestasCalidad');
         $this->assertEntran(array_diff(self::ROLES, ['Colaborador/a']), '/administracion/compras/listar');
