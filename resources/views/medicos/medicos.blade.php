@@ -124,8 +124,9 @@
                 <h1 class="modal-title fs-5" id="lblNombreMedico">-</h1>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <form id="formNuevoMedico">
+            <form id="formEditarMedico">
+                <div class="modal-body">
+
                     <div class="row g-4">
                         <div class="col-12 col-md-6 col-lg-2">
                             <div class="form-floating">
@@ -190,11 +191,12 @@
                             </div>
                         </div>
                     </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary">Guardar cambios</button>
-            </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

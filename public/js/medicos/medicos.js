@@ -101,7 +101,7 @@ function obtenerServiciosMedicos(idSelectServicios) {
 $("#formNuevoMedico").on("submit", function (e) {
     e.preventDefault();
 
-    const telefono=$("#inpTelefono").val();
+    const telefono = $("#inpTelefono").val();
 
     if (!$("#inpMedico").val()) {
         Swal.fire({
@@ -119,7 +119,7 @@ $("#formNuevoMedico").on("submit", function (e) {
             text: "El campo cuit es obligatorio.",
             icon: "warning",
             timer: 2000,
-            showConfirmButton: false,   
+            showConfirmButton: false,
         });
     }
 
@@ -166,6 +166,128 @@ $("#formNuevoMedico").on("submit", function (e) {
         },
         error: function (xhr) {
             console.error(xhr);
+        },
+    });
+});
+
+$("#formEditarMedico").on("submit", function (e) {
+    e.preventDefault();
+
+    const $btnGuardar = $("#btnGuardarCambiosMedico");
+
+    const datos = {
+        idMedico: $("#idMedico").val(),
+        nombreMedico: $("#nombreMedico").val().trim(),
+        cuitMedico: $("#cuitMedico").val().trim(),
+        matriculaMedico: $("#matriculaMedico").val().trim(),
+        domicilioMedico: $("#domicilioMedico").val().trim(),
+        correoMedico: $("#correoMedico").val().trim(),
+        telefonoMedico: $("#telefonoMedico").val().trim(),
+        servicioMedico: $("#servicioMedico").val(),
+        razonSocialMedico: $("#razonSocialMedico").val().trim(),
+    };
+
+    console.log("Servicio seleccionado:", $("#servicioMedico").val());
+    console.log(
+        "Opción seleccionada:",
+        $("#servicioMedico option:selected").text(),
+    );
+    console.log("Datos enviados:", datos);
+
+    $.ajax({
+        url: "/rrhh/medicos/editarMedico",
+        type: "POST",
+        dataType: "json",
+        data: datos,
+
+        headers: {
+            "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr("content"),
+            Accept: "application/json",
+        },
+
+        beforeSend: function () {
+            $btnGuardar.prop("disabled", true).html(`
+                    <span class="spinner-border spinner-border-sm me-1"></span>
+                    Guardando cambios...
+                `);
+        },
+
+        success: function (res) {
+            if (!res.success) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "Atención",
+                    text: res.message,
+                });
+
+                return;
+            }
+
+            const modal = bootstrap.Modal.getInstance(
+                document.getElementById("modalDetalleMedico"),
+            );
+
+            modal?.hide();
+
+            Swal.fire({
+                icon: "success",
+                title: "Cambios guardados",
+                text: res.message,
+                timer: 1800,
+                showConfirmButton: false,
+            });
+
+            /*
+             * Recargar listado de médicos.
+             */
+
+            // obtenerMedicos();
+
+            $("#tbMedicos").DataTable().ajax.reload(null, false);
+        },
+
+        error: function (xhr) {
+            console.error("Error al actualizar médico:", xhr.responseText);
+
+            const respuesta = xhr.responseJSON;
+
+            if (xhr.status === 422) {
+                if (respuesta?.errors) {
+                    const errores = Object.values(respuesta.errors)
+                        .flat()
+                        .join("\n");
+
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Revise los datos ingresados",
+                        text: errores,
+                    });
+
+                    return;
+                }
+
+                Swal.fire({
+                    icon: "warning",
+                    title: "Atención",
+                    text:
+                        respuesta?.message ??
+                        "No se pudo actualizar el médico.",
+                });
+
+                return;
+            }
+
+            Swal.fire({
+                icon: "error",
+                title: "Error",
+                text:
+                    respuesta?.message ??
+                    "Ocurrió un error al actualizar el médico.",
+            });
+        },
+
+        complete: function () {
+            $btnGuardar.prop("disabled", false).html("Guardar cambios");
         },
     });
 });

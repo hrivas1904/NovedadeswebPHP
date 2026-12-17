@@ -496,6 +496,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/medicos/obtenerLegajo/{idMedico}', [MedicosController::class, 'obtenerLegajoMedico']);
     Route::get('/medicos/obtenerServicios', [MedicosController::class, 'obtenerServiciosMedicos']);
     Route::put('/medicos/registrarNuevoMedico', [MedicosController::class, 'registrarNuevoMedico']);
+    Route::post(
+        '/medicos/editarMedico',
+        [MedicosController::class, 'editarMedico']
+    )->name('rrhh.medicos.editar');
 
     //DESCRIPTIVOS
     Route::prefix('descriptivos')->name('descriptivos.')->group(function () {
@@ -535,7 +539,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/mejores3xGrupo', [VotacionesController::class, 'mejores3xGrupo'])->name('votaciones.mejores3xGrupo');
     Route::get('/listarAsistencias', [VotacionesController::class, 'listarAsistencias'])->name('votaciones.listarAsistencias');
     Route::get('/votaciones/resultadosxGrupo', [VotacionesController::class, 'obtenerResultadosxGrupo'])->name('rrhh.resultadosxGrupo');
-    Route::get('/eventos/exportarConfirmacionesExcel',[VotacionesController::class, 'exportarConfirmacionesExcel'])->name('eventos.exportarConfirmacionesExcel');
+    Route::get('/eventos/exportarConfirmacionesExcel', [VotacionesController::class, 'exportarConfirmacionesExcel'])->name('eventos.exportarConfirmacionesExcel');
 });
 
 Route::middleware(['dashboard.publico'])->group(function () {
