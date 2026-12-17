@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Calidad\CalidadController;
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'can:calidad'])->group(function () {
     Route::get('/encuestasCalidad', [CalidadController::class, 'encuestasCalidad'])
         ->name('encuestasCalidad');
 

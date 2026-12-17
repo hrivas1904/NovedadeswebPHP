@@ -21,7 +21,7 @@
 
 <div class="d-flex justify-content-between align-items-center">
     <h3 class="tituloVista mb-3">Links de importación</h3>
-    @if (Auth::user()->rol === 'Administrador/a' || Auth::user()->id === 6)
+    @if (Gate::allows('links-editar'))
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAltaLink">
         Nuevo link
     </button>

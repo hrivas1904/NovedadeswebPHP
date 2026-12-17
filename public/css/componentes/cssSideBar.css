@@ -632,6 +632,36 @@ a {
 
 .user-chip {
     min-width: 0;
+
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: #fff;
+    cursor: pointer;
+}
+
+.user-chip .user-avatar {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.user-chip .user-info strong {
+    font-size: 0.95rem;
 }
 
 .user-chip .user-info {
@@ -643,20 +673,40 @@ a {
     color: rgba(255, 255, 255, 0.72);
 }
 
-#btnAlertas {
+/* Botones de ícono de la topbar (alertas, log) */
+.topbar .topbar-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.topbar .topbar-icon-btn {
     width: 42px;
     height: 42px;
+    min-height: 42px;
+    padding: 0;
 
     display: inline-flex;
     align-items: center;
     justify-content: center;
 
-    padding: 0;
-
     border: 0;
     border-radius: 8px;
+    background: #f1f5f9;
+    color: var(--color-default);
+    font-size: 1rem;
+    text-decoration: none;
 
     box-shadow: 0 3px 9px rgba(15, 23, 42, 0.1);
+}
+
+.topbar .topbar-icon-btn:hover {
+    background: #ffffff;
+    color: var(--color-default);
+}
+
+.topbar .topbar-icon-btn:active {
+    transform: scale(0.96);
 }
 
 /* =========================================================

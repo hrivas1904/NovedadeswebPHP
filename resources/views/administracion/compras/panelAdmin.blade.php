@@ -23,12 +23,14 @@
     </ol>
 </nav>
 
+@can('compras-operar')
 <div class="d-flex align-items-center gap-3 justify-content-between mb-3">
     <h3 class="tituloVista mb-2">Gestión de pedidos de compras</h3>
     <button type="button" class="btn btn-primary" id="btnAbrirModalNuevoPedido">
         Nuevo pedido
     </button>
 </div>
+@endcan
 
 <div class="row d-flex justify-content-start align-items-start">
     <div class="col-2 d-none d-xl-block">
@@ -213,7 +215,7 @@
                             </div>
                         </div>
 
-                        @if (in_array(Auth::id(), [1,2,5,6,15,49]))
+                        @if (Gate::allows('compras-exportar'))
                         <div class="col-12 col-md-auto">
                             <button type="button" class="btn btn-outline-primary w-100" onclick="exportarExcel()">
                                 <i class="fa-solid fa-download me-2"></i>
@@ -377,6 +379,7 @@
                     Presupuestos / cotizaciones adjuntas
                 </h6>
 
+                @can('compras-operar')
                 <div class="row g-2 align-items-end mb-3" id="divPresupuestosAdjuntos">
                     <div class="col-12 col-md-9">
                         <input type="file" class="form-control" id="inputPresupuesto" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.doc,.docx">
@@ -389,6 +392,7 @@
                         </button>
                     </div>
                 </div>
+                @endcan
 
                 <div id="detalleAdjuntosBody" class="row g-2">
                 </div>
@@ -402,7 +406,7 @@
                 </h6>
 
                 <div class="row g-2 align-items-end mb-3">
-                    @if (in_array(Auth::id(), [1,2,5,6]))
+                    @if (Gate::allows('compras-orden'))
                     <div class="col-12 col-md-9">
                         <input type="file" class="form-control" id="inputOrdenCompra" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.doc,.docx">
                     </div>
@@ -423,6 +427,7 @@
                     Remitos/s asociado/s
                 </h6>
 
+                @can('compras-operar')
                 <div class="row g-2 align-items-end mb-3" id="divRemitosAdjuntos">
                     <div class="col-12 col-md-9">
                         <input type="file" class="form-control" id="inputRemito" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.doc,.docx">
@@ -435,6 +440,7 @@
                         </button>
                     </div>
                 </div>
+                @endcan
 
                 <div id="listaRemitosAdjuntos" class="d-flex flex-column gap-2">
                 </div>
@@ -443,6 +449,7 @@
                     Factura/s asociada/s
                 </h6>
 
+                @can('compras-operar')
                 <div class="row g-2 align-items-end mb-3" id="divFacturasAdjuntas">
                     <div class="col-12 col-md-9">
                         <input type="file" class="form-control" id="inputFactura" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.doc,.docx">
@@ -455,6 +462,7 @@
                         </button>
                     </div>
                 </div>
+                @endcan
 
                 <div id="listaFacturasAdjuntas" class="d-flex flex-column gap-2">
                 </div>
@@ -466,16 +474,19 @@
                 <div id="hiloObservaciones" class="border rounded p-3 mb-3" style="max-height: 250px; overflow-y: auto; background:#f8f9fa;">
                 </div>
 
+                @can('compras-operar')
                 <div class="input-group">
                     <textarea id="inputNuevaObservacion" class="form-control" rows="2" placeholder="Escribí una observación..."></textarea>
                     <button type="button" class="btn btn-primary" id="btnEnviarObservacion">
                         <i class="fa-solid fa-paper-plane"></i>
                     </button>
                 </div>
+                @endcan
             </div>
 
+            @can('compras-operar')
             <div class="modal-footer">
-                @if (in_array(Auth::id(), [1,2,5,6,15,49]))
+                @if (Gate::allows('compras-exportar'))
                 <button type="button" class="btn btn-primary d-none" id="btnRegenerarExcelFinnegans">
                     Regenerar Excel
                 </button>
@@ -490,6 +501,7 @@
                     Cerrar
                 </button>
             </div>
+            @endcan
         </div>
     </div>
 </div>
@@ -788,8 +800,8 @@
 
 @php
 $userId = Auth::id();
-$puedeAutorizarPedidos = in_array($userId, [1, 2, 5, 6, 15, 49, 217]);
-$puedeAprobarGerencia = in_array($userId, [5]);
+$puedeAutorizarPedidos = Gate::allows('compras-autorizar');
+$puedeAprobarGerencia = Gate::allows('compras-gerencia');
 @endphp
 
 @push('scripts')

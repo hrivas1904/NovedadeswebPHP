@@ -1,3 +1,25 @@
+@php
+// Marca de página actual en el sidebar
+$activo = fn (...$rutas) => request()->routeIs(...$rutas) ? 'active' : '';
+$abierto = fn (...$rutas) => request()->routeIs(...$rutas) ? 'submenu-open' : '';
+$expandido = fn (...$rutas) => request()->routeIs(...$rutas) ? 'true' : 'false';
+
+// Usuario del estudio contable: sin menú ni alertas, solo consulta pedidos de compras
+$esContable = Auth::user()->username === 'acontable';
+
+// Iniciales del usuario para el avatar
+$partesNombre = preg_split('/\s+/', trim(Auth::user()->name ?? ''));
+$iniciales = mb_strtoupper(mb_substr($partesNombre[0] ?? '', 0, 1) . mb_substr($partesNombre[1] ?? '', 0, 1));
+
+$rutasColaboradores = ['rrhh.miLegajo', 'rrhh.descriptivos.miDescriptivo', 'rrhh.edd.misEvaluaciones', 'rrhh.nominaPersonal',
+'rrhh.descriptivos.index', 'rrhh.edd.index', 'rrhh.calendarioServicios', 'rrhh.cronogramaTrabajo', 'rrhh.zkteco',
+'rrhh.medicos', 'rrhh.monotributistas', 'rrhh.votaciones.verVotaciones'];
+$rutasNovedades = ['rrhh.novedades.misNovedades', 'rrhh.controlNovedades', 'rrhh.novedades.historico', 'rrhh.personal.solicitudes'];
+$rutasFinanzas = ['administracion.homeViewFinance', 'administracion.operacionDiaView', 'administracion.presupuestarView',
+'administracion.homeAnalisisView', 'administracion.movimientosView', 'administracion.saldosCuenta.index',
+'administracion.importacionView', 'administracion.conciliacionesHomeView'];
+$rutasCompras = ['administracion.pedidosComprasView', 'administracion.panelAdminView', 'administracion.productosProveedoresView'];
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 
@@ -50,11 +72,13 @@
     <div class="wrapper">
 
         <header class="topbar">
+            @if (!$esContable)
             <div class="topbar-actions-group">
                 <button type="button" class="topbar-action" id="mobileSidebarToggle" aria-label="Abrir menú" title="Abrir menú">
                     <i class="fa-solid fa-bars fw-bold fs-3"></i>
                 </button>
             </div>
+            @endif
 
             <div id="divBtnHome" class="mx-2 d-none d-lg-block text-white" style="cursor: pointer;">
                 <div class="d-flex align-items-center gap-2">
@@ -66,19 +90,14 @@
 
             <div class="topbar-right">
                 {{-- ACCIONES --}}
+                @if (!$esContable)
                 <div class="topbar-actions-group">
 
                     {{-- ALERTAS --}}
                     <div class="alertas-wrapper">
-                        <button class="topbar-action position-relative"
-                            id="btnAlertas"
-                            title="Alertas">
-
+                        <button type="button" class="topbar-icon-btn position-relative" id="btnAlertas" title="Alertas" aria-label="Alertas">
                             <i class="fa-regular fa-bell"></i>
-
-                            <span id="contadorAlertas" class="topbar-badge">
-                                0
-                            </span>
+                            <span id="contadorAlertas" class="topbar-badge">0</span>
                         </button>
 
                         <div id="dropdownAlertas" class="dropdown-alertas">
@@ -114,46 +133,43 @@
                         </div>
                     </div>
 
-
                     {{-- LOG --}}
                     @if (Auth::user()->rol == 'Administrador/a')
-                    <a class="topbar-action"
-                        id="btnVerLog"
-                        title="Ver Log"
-                        href="{{ route('logTransactView') }}">
-
+                    <a class="topbar-icon-btn" id="btnVerLog" title="Ver Log" aria-label="Ver log de transacciones" href="{{ route('logTransactView') }}">
                         <i class="fa-solid fa-table-list"></i>
                     </a>
                     @endif
 
                 </div>
-
+                @endif
 
                 {{-- SEPARADOR --}}
                 <div class="topbar-divider"></div>
 
 
                 {{-- USUARIO --}}
-                <div class="user-chip">
+                <div class="dropdown">
+                    <button type="button" class="user-chip" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="user-avatar">{{ $iniciales }}</span>
+                        <span class="user-info text-start">
+                            <strong class="d-block">{{ Auth::user()->name }}</strong>
+                            <small class="user-role d-block">{{ Auth::user()->rol ?? 'Sin rol asignado' }}</small>
+                        </span>
+                        <i class="fa-solid fa-chevron-down small opacity-75"></i>
+                    </button>
 
-                    <div class="user-avatar d-none">
-                        <i class="fa-solid fa-user"></i>
-                    </div>
-
-                    <div class="user-info">
-                        <div class="user-name">
-                            {{ Auth::user()->name }}
-                        </div>
-
-                        <div class="user-role">
-                            {{ Auth::user()->rol }}
-                        </div>
-                        @if(\App\Services\Biblioteca\UserPreview::allowed(Auth::user()) && !request()->attributes->has('biblioteca_preview'))
-                        <a class="text-white small" href="{{ route('biblioteca.preview') }}">Ver como otro usuario</a>
-                        @endif
-
-                    </div>
-
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><span class="dropdown-item-text small text-muted">{{ Auth::user()->email }}</span></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li>
+                            {{-- Usa el mismo formulario del pie del sidebar --}}
+                            <button type="submit" form="logout-form" class="dropdown-item text-danger">
+                                <i class="fa-solid fa-right-from-bracket me-2"></i>Cerrar sesión
+                            </button>
+                        </li>
+                    </ul>
                 </div>
 
             </div>
@@ -161,7 +177,7 @@
         </header>
 
         <div class="app-body">
-            <aside class="sidebar" id="sidebar">
+            <aside class="sidebar {{ $esContable ? 'd-none' : '' }}" id="sidebar">
                 <div class="sidebar-body">
                     <ul class="sidebar-nav">
 
@@ -169,67 +185,71 @@
 
                         @if (Auth::user()->rol === 'Administrador/a')
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('rrhh.dashboard') }}">
+                            <a class="nav-link {{ $activo('rrhh.dashboard') }}" href="{{ route('rrhh.dashboard') }}">
                                 <i class="fa-solid fa-chart-column"></i>
                                 <span class="link-text">Dashboard</span>
                             </a>
                         </li>
                         @endif
 
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
+                        <li class="nav-item has-submenu {{ $abierto(...$rutasColaboradores) }}">
+                            <a class="nav-link" href="#" role="button" aria-expanded="{{ $expandido(...$rutasColaboradores) }}">
                                 <i class="fa-solid fa-users"></i>
                                 <span class="link-text">Colaboradores</span>
                             </a>
                             <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('rrhh.miLegajo') }}">Mi legajo</a></li>
-                                <li><a class="submenu-link" href="{{ route('rrhh.descriptivos.miDescriptivo') }}">Mi descriptivo</a></li>
-                                <li><a class="submenu-link" href="{{ route('rrhh.edd.misEvaluaciones') }}">Mis evaluaciones</a></li>
+                                {{-- Oculto hasta corregir verMiLegajo (pasa el legajo a un SP que espera id_personal)
+                                <li><a class="submenu-link {{ $activo('rrhh.miLegajo') }}" href="{{ route('rrhh.miLegajo') }}">Mi legajo</a></li>
+                                --}}
+                                <li><a class="submenu-link {{ $activo('rrhh.descriptivos.miDescriptivo') }}" href="{{ route('rrhh.descriptivos.miDescriptivo') }}">Mi descriptivo</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.edd.misEvaluaciones') }}" href="{{ route('rrhh.edd.misEvaluaciones') }}">Mis evaluaciones</a></li>
                                 @if (Auth::user()->rol === 'Coordinador/a L2' ||
                                 Auth::user()->rol === 'Administrador/a' ||
                                 Auth::user()->rol === 'Coordinador/a')
-                                <li><a class="submenu-link" href="{{ route('rrhh.nominaPersonal') }}">Colaboradores</a></li>
-                                <li><a class="submenu-link" href="{{ route('rrhh.descriptivos.index') }}">Descriptivos</a></li>
-                                <li><a class="submenu-link" href="{{ route('rrhh.edd.index') }}">Evaluaciones de desempeño</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.nominaPersonal') }}" href="{{ route('rrhh.nominaPersonal') }}">Colaboradores</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.descriptivos.index') }}" href="{{ route('rrhh.descriptivos.index') }}">Descriptivos</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.edd.index') }}" href="{{ route('rrhh.edd.index') }}">Evaluaciones de desempeño</a></li>
                                 @endif
                                 @if (Auth::user()->rol === 'Coordinador/a L2' || Auth::user()->rol === 'Administrador/a')
-                                <li><a class="submenu-link" href="{{ route('rrhh.calendarioServicios') }}">Calendario recepción</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.calendarioServicios') }}" href="{{ route('rrhh.calendarioServicios') }}">Calendario recepción</a></li>
                                 @endif
                                 @if (Auth::user()->rol === 'Administrador/a')
-                                <li><a class="submenu-link" href="{{ route('rrhh.cronogramaTrabajo') }}">Cronograma de trabajo</a></li>
-                                <li><a class="submenu-link" href="{{ route('rrhh.zkteco') }}">Marcaciones</a></li>
-                                <li><a class="submenu-link" href="{{ route('rrhh.medicos') }}">Médicos</a></li>
-                                <li><a class="submenu-link" href="{{ route('rrhh.monotributistas') }}">Monotributistas</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.cronogramaTrabajo') }}" href="{{ route('rrhh.cronogramaTrabajo') }}">Cronograma de trabajo</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.monotributistas') }}" href="{{ route('rrhh.monotributistas') }}">Monotributistas</a></li>
                                 @endif
-                                @if (in_array(Auth::user()->rol, ['Administrador/a', 'Supervisor/a Calidad']))
-                                <li><a class="submenu-link" href="{{ route('rrhh.votaciones.verVotaciones') }}">Votaciones</a></li>
+                                @can('marcaciones')
+                                <li><a class="submenu-link {{ $activo('rrhh.zkteco') }}" href="{{ route('rrhh.zkteco') }}">Marcaciones</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.medicos') }}" href="{{ route('rrhh.medicos') }}">Médicos</a></li>
+                                @endcan
+                                @if (Gate::allows('ver-votaciones'))
+                                <li><a class="submenu-link {{ $activo('rrhh.votaciones.verVotaciones') }}" href="{{ route('rrhh.votaciones.verVotaciones') }}">Votaciones</a></li>
                                 @endif
                             </ul>
                         </li>
 
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
+                        <li class="nav-item has-submenu {{ $abierto(...$rutasNovedades) }}">
+                            <a class="nav-link" href="#" role="button" aria-expanded="{{ $expandido(...$rutasNovedades) }}">
                                 <i class="fa-solid fa-folder-closed"></i>
                                 <span class="link-text">Novedades</span>
                             </a>
                             <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('rrhh.novedades.misNovedades') }}">Mis novedades</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.novedades.misNovedades') }}" href="{{ route('rrhh.novedades.misNovedades') }}">Mis novedades</a></li>
                                 @if (in_array(Auth::user()->rol, ['Administrador/a', 'Coordinador/a', 'Coordinador/a L2']))
-                                <li><a class="submenu-link" href="{{ route('rrhh.controlNovedades') }}">Registro de novedades</a></li>
-                                <li><a class="submenu-link" href="{{ route('rrhh.novedades.historico') }}">Histórico novedades</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.controlNovedades') }}" href="{{ route('rrhh.controlNovedades') }}">Registro de novedades</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.novedades.historico') }}" href="{{ route('rrhh.novedades.historico') }}">Histórico novedades</a></li>
                                 @endif
-                                <li><a class="submenu-link" href="{{ route('rrhh.personal.solicitudes') }}">Solicitud adelanto sueldo</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.personal.solicitudes') }}" href="{{ route('rrhh.personal.solicitudes') }}">Solicitud adelanto sueldo</a></li>
                             </ul>
                         </li>
 
                         @if (Auth::user()->rol === 'Administrador/a')
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
+                        <li class="nav-item has-submenu {{ $abierto('rrhh.parametrizacionesGenerales') }}">
+                            <a class="nav-link" href="#" role="button" aria-expanded="{{ $expandido('rrhh.parametrizacionesGenerales') }}">
                                 <i class="fa-solid fa-gear"></i>
                                 <span class="link-text">Configuraciones</span>
                             </a>
                             <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('rrhh.parametrizacionesGenerales') }}">Parámetros generales</a></li>
+                                <li><a class="submenu-link {{ $activo('rrhh.parametrizacionesGenerales') }}" href="{{ route('rrhh.parametrizacionesGenerales') }}">Parámetros generales</a></li>
                             </ul>
                         </li>
                         @endif
@@ -238,55 +258,14 @@
                         @if (in_array(Auth::user()->rol, ['Administrador/a', 'Supervisor/a Calidad']))
                         <li class="nav-section-title section-calidad"><span class="section-dot"></span>Calidad</li>
 
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ route('calidad.altaDireccion.index') }}">
-                                <i class="fa-solid fa-user-tie"></i>
-                                <span class="link-text">Alta dirección</span>
-                            </a>
-                        </li>
-
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
-                                <i class="fa-solid fa-certificate"></i>
-                                <span class="link-text">Procesos principales</span>
-                            </a>
-                            <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('calidad.encuestasCalidad') }}">Auditoría interna</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Auxiliar servicios</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Coordinación servicios</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Documentos</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Preparación habitaciones</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Jefa de enfermería</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Quirófano</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Reuniones</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">RSE</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Supervisora calidad</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Última auditoría</a></li>
-                            </ul>
-                        </li>
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
-                                <i class="fa-solid fa-handshake-angle"></i>
-                                <span class="link-text">Procesos de apoyo</span>
-                            </a>
-                            <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Apoyo - Proveedores</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Apoyo - RRHH</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Apoyo - Mantenimiento</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Apoyo - Sistemas</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Apoyo - Limpieza</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Apoyo - Seguridad</a></li>
-                            </ul>
-                        </li>
-
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
+                        <li class="nav-item has-submenu {{ $abierto('calidad.encuestasCalidad', 'calidad.dashboardCalidad') }}">
+                            <a class="nav-link" href="#" role="button" aria-expanded="{{ $expandido('calidad.encuestasCalidad', 'calidad.dashboardCalidad') }}">
                                 <i class="fa-solid fa-medal"></i>
                                 <span class="link-text">Encuestas</span>
                             </a>
                             <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('calidad.encuestasCalidad') }}">Importar encuestas</a></li>
-                                <li><a class="submenu-link" href="{{ route('calidad.dashboardCalidad') }}">Dashboard</a></li>
+                                <li><a class="submenu-link {{ $activo('calidad.encuestasCalidad') }}" href="{{ route('calidad.encuestasCalidad') }}">Importar encuestas</a></li>
+                                <li><a class="submenu-link {{ $activo('calidad.dashboardCalidad') }}" href="{{ route('calidad.dashboardCalidad') }}">Dashboard</a></li>
                             </ul>
                         </li>
                         @endif
@@ -295,64 +274,76 @@
                         @if (Auth::user()->rol != 'Colaborador/a')
                         <li class="nav-section-title section-administracion"><span class="section-dot"></span>Administración</li>
 
-                        @if (Auth::user()->rol === 'Administrador/a' || Auth::user()->area_id === 1)
+                        @if (Gate::allows('links'))
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('administracion.links.index') }}">
+                            <a class="nav-link {{ $activo('administracion.links.*') }}" href="{{ route('administracion.links.index') }}">
                                 <i class="fa-solid fa-link" aria-hidden="true"></i>
                                 <span class="link-text">Links de importación</span>
                             </a>
                         </li>
                         @endif
 
-                        @if (in_array(Auth::id(), [1,2,5,6]))
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
+                        @if (Gate::any(['finanzas', 'movimientos', 'conciliaciones']))
+                        <li class="nav-item has-submenu {{ $abierto(...$rutasFinanzas) }}">
+                            <a class="nav-link" href="#" role="button" aria-expanded="{{ $expandido(...$rutasFinanzas) }}">
                                 <i class="fa-solid fa-chart-pie"></i>
                                 <span class="link-text">Gestión financiera</span>
                             </a>
                             <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('administracion.homeViewFinance') }}">Posición</a></li>
-                                <li><a class="submenu-link" href="{{ route('administracion.operacionDiaView') }}">Hoy</a></li>
-                                <li><a class="submenu-link" href="{{ route('administracion.presupuestarView') }}">Presupuestar</a></li>
-                                <li><a class="submenu-link" href="{{ route('administracion.homeAnalisisView') }}">Análisis</a></li>
-                                <li><a class="submenu-link" href="{{ route('administracion.movimientosView') }}">Movimientos</a></li>
-                                <li><a class="submenu-link" href="{{ route('administracion.saldosCuenta.index') }}">Saldos por cuenta</a></li>
-                                <li><a class="submenu-link" href="{{ route('administracion.importacionView') }}">Importar</a></li>
-                                <li><a class="submenu-link" href="{{ route('administracion.conciliacionesHomeView') }}">Conciliaciones</a></li>
+                                @can('finanzas')
+                                <li><a class="submenu-link {{ $activo('administracion.homeViewFinance') }}" href="{{ route('administracion.homeViewFinance') }}">Posición</a></li>
+                                <li><a class="submenu-link {{ $activo('administracion.operacionDiaView') }}" href="{{ route('administracion.operacionDiaView') }}">Hoy</a></li>
+                                <li><a class="submenu-link {{ $activo('administracion.presupuestarView') }}" href="{{ route('administracion.presupuestarView') }}">Presupuestar</a></li>
+                                <li><a class="submenu-link {{ $activo('administracion.homeAnalisisView') }}" href="{{ route('administracion.homeAnalisisView') }}">Análisis</a></li>
+                                @endcan
+                                @can('movimientos')
+                                <li><a class="submenu-link {{ $activo('administracion.movimientosView') }}" href="{{ route('administracion.movimientosView') }}">Movimientos</a></li>
+                                @endcan
+                                @can('finanzas')
+                                <li><a class="submenu-link {{ $activo('administracion.saldosCuenta.index') }}" href="{{ route('administracion.saldosCuenta.index') }}">Saldos por cuenta</a></li>
+                                <li><a class="submenu-link {{ $activo('administracion.importacionView') }}" href="{{ route('administracion.importacionView') }}">Importar</a></li>
+                                @endcan
+                                @can('conciliaciones')
+                                <li><a class="submenu-link {{ $activo('administracion.conciliacionesHomeView') }}" href="{{ route('administracion.conciliacionesHomeView') }}">Conciliaciones</a></li>
+                                @endcan
                             </ul>
                         </li>
                         @endif
 
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
+                        <li class="nav-item has-submenu {{ $abierto(...$rutasCompras) }}">
+                            <a class="nav-link" href="#" role="button" aria-expanded="{{ $expandido(...$rutasCompras) }}">
                                 <i class="fa-solid fa-cart-plus"></i>
                                 <span class="link-text">Gestión de compras</span>
                             </a>
                             <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('administracion.pedidosComprasView') }}">Cargar pedido de compras</a></li>
-                                <li><a class="submenu-link" href="{{ route('administracion.panelAdminView') }}">Pedidos de compras</a></li>
-                                @if (in_array(Auth::id(), [1,2,5,6]))
-                                <li><a class="submenu-link" href="{{ route('administracion.productosProveedoresView') }}">Productos y Proveedores</a></li>
+                                {{-- Oculto: el pedido se carga desde "Pedidos de compras"
+                                <li><a class="submenu-link {{ $activo('administracion.pedidosComprasView') }}" href="{{ route('administracion.pedidosComprasView') }}">Cargar pedido de compras</a></li>
+                                --}}
+                                <li><a class="submenu-link {{ $activo('administracion.panelAdminView') }}" href="{{ route('administracion.panelAdminView') }}">Pedidos de compras</a></li>
+                                @if (Gate::allows('compras-catalogo'))
+                                <li><a class="submenu-link {{ $activo('administracion.productosProveedoresView') }}" href="{{ route('administracion.productosProveedoresView') }}">Productos y Proveedores</a></li>
                                 @endif
                             </ul>
                         </li>
 
-                        <li class="nav-item has-submenu">
-                            <a class="nav-link" href="#" role="button" aria-expanded="false">
+                        @can('cobranzas')
+                        <li class="nav-item has-submenu {{ $abierto('administracion.copagos.*') }}">
+                            <a class="nav-link" href="#" role="button" aria-expanded="{{ $expandido('administracion.copagos.*') }}">
                                 <i class="fa-solid fa-wallet"></i>
                                 <span class="link-text">Gestión de cobranzas</span>
                             </a>
                             <ul class="submenu">
-                                <li><a class="submenu-link" href="{{ route('administracion.copagos.index') }}">Cobranzas IPS</a></li>
+                                <li><a class="submenu-link {{ $activo('administracion.copagos.*') }}" href="{{ route('administracion.copagos.index') }}">Cobranzas IPS</a></li>
                             </ul>
                         </li>
+                        @endcan
                         @endif
 
                         <!-- ===== SECCIÓN: RECECPIÓN ===== -->
                         @can('acceder-recepcion')
                         <li class="nav-section-title section-administracion"><span class="section-dot"></span>Recepción</li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('recepcion.consentimientos.index') }}">
+                            <a class="nav-link {{ $activo('recepcion.consentimientos.*') }}" href="{{ route('recepcion.consentimientos.index') }}">
                                 <i class="fa-solid fa-file-circle-check"></i>
                                 <span class="link-text">Consentimiento pacientes</span>
                             </a>
@@ -362,13 +353,13 @@
                         @can('acceder-sistemas')
                         <li class="nav-section-title section-administracion"><span class="section-dot"></span>Sistemas</li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('sistemas.certificados.index') }}">
+                            <a class="nav-link {{ $activo('sistemas.certificados.*') }}" href="{{ route('sistemas.certificados.index') }}">
                                 <i class="fa-brands fa-expeditedssl"></i>
                                 <span class="link-text">Certificados SSL</span>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('sistemas.traceo.index') }}">
+                            <a class="nav-link {{ $activo('sistemas.traceo.*') }}" href="{{ route('sistemas.traceo.index') }}">
                                 <i class="fa-solid fa-shuffle"></i>
                                 <span class="link-text">Traceo telefónico</span>
                             </a>
@@ -380,7 +371,7 @@
                         <li class="nav-section-title section-ajustes"><span class="section-dot"></span>USUARIOS Y PERMISOS</li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('rrhh.administrarUsuarios') }}">
+                            <a class="nav-link {{ $activo('rrhh.administrarUsuarios') }}" href="{{ route('rrhh.administrarUsuarios') }}">
                                 <i class="fa-solid fa-users-gear"></i>
                                 <span class="link-text">Administrar usuarios</span>
                             </a>
@@ -389,14 +380,14 @@
 
                         <li class="nav-section-title section-general"><span class="section-dot"></span>General</li>
 
-                        @can('organigrama.ver')
+                        @if (Gate::allows('administrar') && Gate::allows('organigrama.ver'))
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('rrhh.organigrama.*') ? 'active' : '' }}" href="{{ route('rrhh.organigrama.index') }}" @if(request()->routeIs('rrhh.organigrama.*')) aria-current="page" @endif>
                                 <i class="fa-solid fa-sitemap" aria-hidden="true"></i>
                                 <span class="link-text">Organigrama</span>
                             </a>
                         </li>
-                        @endcan
+                        @endif
 
                         <li class="nav-item">
                             <a class="nav-link" href="https://capacitacion.hp3c.com.ar/login/index.php" target="_blank">
@@ -404,15 +395,17 @@
                                 <span class="link-text">Capacitaciones</span>
                             </a>
                         </li>
+                        {{-- Biblioteca: oculta en el menú, igual que en producción
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('biblioteca.*') ? 'active' : '' }}" href="{{ route('biblioteca.index') }}" @if(request()->routeIs('biblioteca.*')) aria-current="page" @endif>
                                 <i class="fa-solid fa-book-open" aria-hidden="true"></i>
                                 <span class="link-text">Biblioteca Organizacional</span>
                             </a>
                         </li>
+                        --}}
 
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('rrhh.ayuda') }}">
+                            <a class="nav-link {{ $activo('rrhh.ayuda') }}" href="{{ route('rrhh.ayuda') }}">
                                 <i class="fa-regular fa-circle-question"></i>
                                 <span class="link-text">Ayuda</span>
                             </a>

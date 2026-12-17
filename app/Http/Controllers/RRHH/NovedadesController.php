@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\RRHH;
 
 use App\Http\Controllers\Controller;
+use App\Support\AccesoLegajos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -152,6 +153,17 @@ class NovedadesController extends Controller
         ]);
 
         $detalle    = $request->input('detalle');
+
+        $sinAcceso = collect($detalle)->pluck('legajo')->unique()
+            ->reject(fn($legajo) => AccesoLegajos::puede($request->user(), 'legajo', $legajo));
+
+        if ($sinAcceso->isNotEmpty()) {
+            return response()->json([
+                'success' => false,
+                'mensaje' => 'No tenés acceso a estos legajos: ' . $sinAcceso->implode(', '),
+            ], 403);
+        }
+
         $usuario    = auth()->user()->name;
         $hoy        = now()->format('Y-m-d');
         $errores    = [];

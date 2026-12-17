@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Core\ConfigController;
 use PSpell\Config;
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'can:administrar'])->group(function () {
 
     //VISTAS GENERALES
     Route::get('/rolesPermisosView', [ConfigController::class, 'rolesPermisosView'])->name('rolesPermisosView');

@@ -71,7 +71,8 @@ class AlertasController extends Controller
         UPDATE alertas_usuario
         SET leida = 1
         WHERE id = ?
-    ", [$request->id]);
+        AND usuario_destino = ?
+    ", [$request->id, Auth::id()]);
 
         return response()->json([
             'ok' => true
@@ -80,13 +81,15 @@ class AlertasController extends Controller
 
     public function marcarLeidaMasivo(Request $request)
     {
+        $request->validate(['ids' => 'required|array|min:1', 'ids.*' => 'integer']);
         $placeholders = implode(',', array_fill(0, count($request->ids), '?'));
 
         DB::update("
         UPDATE alertas_usuario
         SET leida = 1
         WHERE id IN ($placeholders)
-    ", $request->ids);
+        AND usuario_destino = ?
+    ", [...array_values($request->ids), Auth::id()]);
 
         return response()->json([
             'ok' => true

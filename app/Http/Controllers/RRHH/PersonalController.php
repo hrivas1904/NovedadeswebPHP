@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\RRHH;
 
 use App\Http\Controllers\Controller;
+use App\Support\AccesoLegajos;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\QueryException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -363,6 +366,14 @@ class PersonalController extends Controller
         );
     }
 
+    /** Coordinador/a: siempre su área, sin importar lo que mande el navegador. */
+    private function areaPermitida(Request $request)
+    {
+        return Gate::allows('administrar') || auth()->user()->rol === 'Coordinador/a L2'
+            ? ($request->area_id ?: null)
+            : (auth()->user()->area_id ?: -1);   // sin área cargada no ve a nadie
+    }
+
     private function normalizarFiltro($valor)
     {
         if ($valor === null || $valor === '') {
@@ -575,7 +586,7 @@ class PersonalController extends Controller
     public function exportarListaColabBajaDatatable(Request $request)
     {
         $data = DB::select('CALL SP_LISTA_EMPLEADOS_BAJA(?, ?, ?, ?)', [
-            $request->area_id,
+            $this->areaPermitida($request),
             $request->categ_id,
             $request->p_convenio,
             $request->p_regimen
@@ -837,7 +848,7 @@ class PersonalController extends Controller
     public function listarCargaMasiva(Request $request)
     {
         try {
-            $areaId    = $request->area_id ?: null;
+            $areaId    = $this->areaPermitida($request);
             $categId   = $request->categ_id ?: null;
             $convenio  = $request->p_convenio ?: null;
             $regimen   = $request->p_regimen ?: null;
@@ -863,7 +874,7 @@ class PersonalController extends Controller
     public function listarPersonalBaja(Request $request)
     {
         try {
-            $areaId    = $request->area_id ?: null;
+            $areaId    = $this->areaPermitida($request);
             $categId   = $request->categ_id ?: null;
             $convenio  = $request->convenio ?: null;
             $regimen   = $request->p_regimen ?: null;
@@ -1148,17 +1159,6 @@ class PersonalController extends Controller
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'mensaje' => $e->getMessage()], 500);
         }
-    }
-
-    public function update(Request $request, $legajo)
-    {
-        DB::table('empleados')
-            ->where('LEGAJO', $legajo)
-            ->update(
-                $request->except(['_token', '_method', 'legajo'])
-            );
-
-        return response()->json(['success' => true]);
     }
 
     public function registrarSolicitud(Request $request)
@@ -1743,8 +1743,39 @@ class PersonalController extends Controller
         ]);
     }
 
+    private const ROLES_USUARIO = ['Administrador/a', 'Coordinador/a', 'Coordinador/a L2', 'Supervisor/a Calidad', 'Colaborador/a'];
+
+    /** Deja constancia en log_transactions. Si el log falla se informa, pero no frena la operación. */
+    private function registrarLogUsuario(Request $request, string $accion, $idUsuario, string $mensaje): void
+    {
+        try {
+            DB::statement('CALL SP_REGISTRAR_LOG(?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+                auth()->id(),
+                'RRHH',
+                'ADMINISTRAR_USUARIOS',
+                $accion,
+                'users',
+                $idUsuario,
+                mb_substr(auth()->user()->name . ' ' . $mensaje, 0, 1000),
+                $request->ip(),
+                substr((string) $request->userAgent(), 0, 255),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     public function crearUsuario(Request $request)
     {
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'legajo'   => 'required|integer',
+            'username' => 'nullable|string|max:255',
+            'password' => 'required|string',
+            'rol'      => ['required', Rule::in(self::ROLES_USUARIO)],
+            'area'     => 'required|integer',
+        ]);
+
         try {
 
             $name = $request->name;
@@ -1773,6 +1804,13 @@ class PersonalController extends Controller
                 ], 400);
             }
 
+            $this->registrarLogUsuario(
+                $request,
+                'ALTA',
+                DB::table('users')->where('legajo', $legajo)->value('id'),
+                "creó el usuario {$username} (legajo {$legajo}) con rol {$rol}"
+            );
+
             return response()->json([
                 'ok' => true,
                 'mensaje' => 'Usuario creado correctamente'
@@ -1791,13 +1829,28 @@ class PersonalController extends Controller
     {
         $usuario = DB::table('users')
             ->where('legajo', $legajo)
-            ->first();
+            ->first(['name', 'legajo', 'username', 'rol', 'area_id']);
 
         return response()->json($usuario);
     }
 
     public function actualizar(Request $request)
     {
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'legajo'   => 'required|integer',
+            'username' => 'nullable|string|max:255',
+            'password' => 'nullable|string',
+            'rol'      => ['required', Rule::in(self::ROLES_USUARIO)],
+            'area'     => 'required|integer',
+        ]);
+
+        $anterior = DB::table('users')->where('legajo', $request->legajo)->first(['id', 'username', 'rol', 'area_id']);
+
+        if (!$anterior) {
+            return response()->json(['ok' => false, 'mensaje' => 'El usuario no existe.'], 404);
+        }
+
         try {
 
             $data = [
@@ -1816,11 +1869,25 @@ class PersonalController extends Controller
                 ->where('legajo', $request->legajo)
                 ->update($data);
 
+            $cambios = [];
+            if ($anterior->rol !== $data['rol']) $cambios[] = "rol \"{$anterior->rol}\" → \"{$data['rol']}\"";
+            if ((int) $anterior->area_id !== (int) $data['area_id']) $cambios[] = "área {$anterior->area_id} → {$data['area_id']}";
+            if ((string) $anterior->username !== (string) $data['username']) $cambios[] = "usuario \"{$anterior->username}\" → \"{$data['username']}\"";
+            if (isset($data['password'])) $cambios[] = 'contraseña restablecida';
+
+            $this->registrarLogUsuario(
+                $request,
+                'MODIFICACION',
+                $anterior->id,
+                "modificó el usuario del legajo {$request->legajo}: " . ($cambios ? implode(', ', $cambios) : 'datos generales')
+            );
+
             return response()->json([
                 'ok' => true,
                 'mensaje' => 'Usuario actualizado correctamente'
             ]);
         } catch (\Exception $e) {
+            Log::error('Actualizar usuario', ['legajo' => $request->legajo, 'error' => $e->getMessage()]);
 
             return response()->json([
                 'ok' => false,
@@ -2370,6 +2437,11 @@ class PersonalController extends Controller
         $tabla = $request->tabla;
         $campo = $request->campo;
         $valor = $request->valor;
+
+        $idDato = $tabla === 'personal' ? $request->idPersonal : $request->idTramo;
+        if (!AccesoLegajos::puede($request->user(), $tabla, $idDato)) {
+            return response()->json(['message' => 'No tenés acceso a este legajo.'], 403);
+        }
 
         if (($tabla === 'personal' && !in_array($campo, $camposPersonal))
             || ($tabla === 'tramo' && !in_array($campo, $camposTramo))

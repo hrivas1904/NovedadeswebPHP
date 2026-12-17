@@ -26,18 +26,40 @@ class HomeController extends Controller
         return view('home.ayuda');
     }
 
+    /** Legajo + DNI no alcanzan para probar identidad: solo funciona si AUTOGESTION_USUARIOS=true. */
+    private function bloqueoAutogestion()
+    {
+        return config('accesos.autogestion_usuarios')
+            ? null
+            : redirect()->route('login')->withErrors([
+                'username' => 'Para crear tu usuario o restablecer la contraseña, comunicate con RRHH.',
+            ]);
+    }
+
     public function crearUsuario()
     {
+        if ($bloqueo = $this->bloqueoAutogestion()) {
+            return $bloqueo;
+        }
+
         return view('login.user');
     }
 
     public function forgotPassword()
     {
+        if ($bloqueo = $this->bloqueoAutogestion()) {
+            return $bloqueo;
+        }
+
         return view('login.forgotPassword');
     }
 
     public function guardar(Request $request)
     {
+        if ($bloqueo = $this->bloqueoAutogestion()) {
+            return $bloqueo;
+        }
+
         // 🔹 Validación básica
         $validator = Validator::make($request->all(), [
             'legajo' => 'required|numeric',
@@ -108,6 +130,10 @@ class HomeController extends Controller
 
     public function restaurarPassword(Request $request)
     {
+        if ($bloqueo = $this->bloqueoAutogestion()) {
+            return $bloqueo;
+        }
+
         $validator = Validator::make($request->all(), [
             'legajo' => 'required|numeric',
             'dni' => 'required|numeric',
@@ -115,7 +141,7 @@ class HomeController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return redirect()->route('password.reset')
+            return redirect()->route('forgotPassword')
                 ->withErrors($validator)
                 ->withInput();
         }
@@ -128,7 +154,7 @@ class HomeController extends Controller
             ->first();
 
         if (!$empleado) {
-            return redirect()->route('password.reset')
+            return redirect()->route('forgotPassword')
                 ->withErrors(['Datos inválidos o colaborador inactivo'])
                 ->withInput();
         }
@@ -139,7 +165,7 @@ class HomeController extends Controller
             ->first();
 
         if (!$usuario) {
-            return redirect()->route('password.reset')
+            return redirect()->route('forgotPassword')
                 ->withErrors(['No existe un usuario asociado a ese legajo'])
                 ->withInput();
         }
@@ -153,7 +179,7 @@ class HomeController extends Controller
                 ]);
         } catch (\Exception $e) {
 
-            return redirect()->route('password.reset')
+            return redirect()->route('forgotPassword')
                 ->withErrors(['Ocurrió un error al restaurar la contraseña'])
                 ->withInput();
         }

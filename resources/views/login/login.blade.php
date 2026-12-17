@@ -276,12 +276,18 @@
                 </div>
             </div>
             <button type="submit" class="btn-login">INGRESAR</button>
+            @if (config('accesos.autogestion_usuarios'))
             <a href="{{ route('usuario') }}" class="btn-Usuario text-center d-block" style="text-decoration: none;">
                 CREAR USUARIO
             </a>
+            {{-- Oculto en producción
             <a href="{{ route('forgotPassword') }}" class="text-center d-block mt-2" style="color: #0b3c6d; background-color: transparent; border: none; text-decoration:none;">
                 Olvidé mi contraseña
             </a>
+            --}}
+            @else
+            <p class="text-center text-muted small mt-3 mb-0">¿No tenés usuario u olvidaste tu contraseña? Comunicate con RRHH.</p>
+            @endif
         </form>
 
     </div>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -533,7 +534,7 @@ class ComprasController extends Controller
 
     public function subirOrdenCompra(Request $request, $id)
     {
-        if (!in_array(Auth::id(), [1, 2, 5, 6])) {
+        if (Gate::denies('compras-orden')) {
             return response()->json(['success' => false, 'mensaje' => 'No tenés permisos para esta acción.'], 403);
         }
 
@@ -860,7 +861,7 @@ class ComprasController extends Controller
 
     public function subirFactura(Request $request, $id)
     {
-        if (!in_array(Auth::id(), [1, 2, 5, 6, 49, 217])) {
+        if (Gate::denies('compras-facturas')) {
             return response()->json([
                 'success' => false,
                 'mensaje' => 'No tenés permisos para esta acción.'
@@ -930,7 +931,7 @@ class ComprasController extends Controller
 
     public function eliminarFactura($id)
     {
-        if (!in_array(Auth::id(), [1, 2, 5, 6, 49, 217])) {
+        if (Gate::denies('compras-facturas')) {
             return response()->json([
                 'success' => false,
                 'mensaje' => 'No tenés permisos para esta acción.'
