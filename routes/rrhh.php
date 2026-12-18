@@ -33,6 +33,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [HomeController::class, 'dashboard'])
         ->name('dashboard')->middleware('can:administrar');
 
+    Route::get('/dashboard/datos', [DashboardController::class, 'datos'])->middleware('can:administrar');
+
     Route::get('/nomina', [PersonalController::class, 'nominaPersonal'])
         ->name('nominaPersonal')->middleware('can:gestionar-personal');
 

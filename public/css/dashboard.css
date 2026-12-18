@@ -1,122 +1,523 @@
-/* CONTENEDOR */
-.dashboard-container {
-    background: var(--bg-body);
+/* =====================================================================
+   Dashboard RRHH — public/css/dashboard-rrhh.css
+   Todo con alcance .dash para no afectar otras vistas.
+   Usa las variables de paletaColores.css (funciona en modo oscuro).
+   ===================================================================== */
+
+.dash {
+    --dash-radio: 14px;
+    --dash-borde: var(--border-color, #e2e8f0);
+    --dash-card: var(--bg-card, #fff);
+    --dash-texto: var(--text-main, #1e293b);
+    --dash-suave: var(--text-muted, #64748b);
+    --dash-azul: var(--color-default, #00558c);
+    --dash-celeste: var(--color-second, #0089c7);
+    --dash-verde: var(--color-accent-green, #1dac8a);
+    --dash-rojo: var(--color-accent-red, #d64545);
+    --dash-ambar: #d99100;
+    --dash-violeta: #6d5bd0;
+    --dash-sombra:
+        0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.06);
+
+    padding-bottom: 1.5rem;
+    color: var(--dash-texto);
 }
 
-/* ============================ */
-/* FILTER CARD */
-/* ============================ */
+/* ------------------------------ Encabezado + filtros ------------------------------ */
 
-.filter-card {
+.dash .dash-filtros {
     background: linear-gradient(
-        135deg,
-        var(--color-default),
-        var(--color-second)
+        120deg,
+        var(--dash-azul) 0%,
+        var(--dash-celeste) 100%
     );
-    color: #ffffff;
-    border: none;
-    border-radius: 16px;
-    box-shadow: 0 10px 25px var(--shadow-soft);
-}
-
-.filter-card .form-label {
-    color: rgba(255,255,255,0.85);
-}
-
-.filter-card .form-select,
-.filter-card .form-control {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.4);
-    color: #ffffff;
-}
-
-/* ============================ */
-/* KPI CARDS */
-/* ============================ */
-
-.kpi-card {
-    border: none;
     border-radius: 18px;
-    background: var(--bg-card);
-    box-shadow: 0 10px 25px var(--shadow-soft);
+    padding: 1.25rem 1.5rem 1.4rem;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(0, 85, 140, 0.25);
 }
 
-.kpi-label {
-    font-size: .78rem;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
-
-.kpi-value {
-    font-size: 1.6rem;
+.dash .dash-titulo {
     font-weight: 700;
-    color: var(--text-main);
+    letter-spacing: -0.01em;
+    color: #fff;
 }
 
-.kpi-value-small {
-    font-size: 1.1rem;
+.dash .dash-subtitulo {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.dash .dash-filtro-label {
+    font-size: 0.7rem;
     font-weight: 600;
-    color: var(--text-main);
-}
-
-.kpi-subvalue {
-    font-size: .8rem;
-    color: var(--text-muted);
-}
-
-/* ============================ */
-/* CHART + TABLE CARDS */
-/* ============================ */
-
-.chart-card,
-.table-card {
-    border: none;
-    border-radius: 18px;
-    background: var(--bg-card);
-    box-shadow: 0 12px 30px var(--shadow-soft);
-}
-
-/* HEADER */
-.chart-card .card-header,
-.table-card .card-header {
-    background-color: transparent;
-    border-bottom: 1px solid var(--border-color);
-}
-
-/* TITULOS */
-.chart-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-main);
-}
-
-/* ============================ */
-/* TABLE */
-/* ============================ */
-
-.table-card thead tr {
-    background-color: var(--border-color);
-}
-
-.table-card thead th {
-    font-size: .8rem;
-    font-weight: 600;
-    color: var(--text-muted);
     text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.75);
+    margin-bottom: 0.4rem;
 }
 
-.table-card tbody td {
-    font-size: .86rem;
-    color: var(--text-main);
+.dash .dash-filtros .form-control,
+.dash .dash-filtros .form-select {
+    background-color: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    border-radius: 10px;
+    height: 40px;
 }
 
-/* ============================ */
-/* SUMMARY */
-/* ============================ */
+.dash .dash-filtros .form-control::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+}
 
-.dashboard-summary li {
+.dash .dash-filtros .form-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.dash .dash-filtros .form-select option {
+    color: #1e293b;
+}
+
+.dash .dash-filtros .form-control:focus,
+.dash .dash-filtros .form-select:focus {
+    background-color: rgba(255, 255, 255, 0.22);
+    border-color: #fff;
+    box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.2);
+}
+
+/* Control segmentado de períodos */
+.dash .dash-segmentado {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+}
+
+.dash .btn-preset {
+    flex: 1 1 auto;
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.45rem 0.8rem;
+    border-radius: 9px;
+    white-space: nowrap;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.dash .btn-preset:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+.dash .btn-preset.active {
+    background: #fff;
+    color: var(--dash-azul);
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.dash .btn-dash-accion {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    padding: 0.45rem 0.9rem;
+}
+
+.dash .btn-dash-accion:hover {
+    background: #fff;
+    color: var(--dash-azul);
+}
+
+/* ------------------------------ Secciones ------------------------------ */
+
+.dash .dash-seccion {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--dash-suave);
+    margin: 0 0 0.75rem;
+}
+
+.dash .dash-seccion::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--dash-borde);
+    margin-left: 0.5rem;
+}
+
+.dash .dash-seccion-nota {
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.75rem;
+    background: var(--dash-borde);
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+}
+
+/* ------------------------------ KPI ------------------------------ */
+
+.dash .dash-kpi {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    height: 100%;
+    background: var(--dash-card);
+    border: 1px solid var(--dash-borde);
+    border-radius: var(--dash-radio);
+    padding: 1rem 1.1rem;
+    box-shadow: var(--dash-sombra);
+}
+
+.dash .dash-kpi-icono {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+}
+
+.dash .tono-azul {
+    background: rgba(0, 85, 140, 0.1);
+    color: var(--dash-azul);
+}
+.dash .tono-celeste {
+    background: rgba(0, 137, 199, 0.12);
+    color: var(--dash-celeste);
+}
+.dash .tono-verde {
+    background: rgba(29, 172, 138, 0.13);
+    color: var(--dash-verde);
+}
+.dash .tono-rojo {
+    background: rgba(214, 69, 69, 0.11);
+    color: var(--dash-rojo);
+}
+.dash .tono-ambar {
+    background: rgba(217, 145, 0, 0.13);
+    color: var(--dash-ambar);
+}
+.dash .tono-violeta {
+    background: rgba(109, 91, 208, 0.12);
+    color: var(--dash-violeta);
+}
+.dash .tono-gris {
+    background: rgba(100, 116, 139, 0.12);
+    color: var(--dash-suave);
+}
+
+.dash .dash-kpi-cuerpo {
+    min-width: 0;
+}
+
+.dash .dash-kpi-valor,
+.dash .dash-destacado-valor,
+.dash .dash-card-titulo {
+    color: var(--dash-texto);
+}
+
+.dash .dash-kpi-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--dash-suave);
+}
+
+.dash .dash-kpi-valor {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin: 0.15rem 0 0.35rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash .dash-kpi-nota {
+    font-size: 0.78rem;
+    color: var(--dash-suave);
+}
+
+/* Variación contra período anterior (pastilla) */
+.dash .kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    min-height: 1.4rem;
+}
+
+.dash .kpi-delta:empty {
+    display: none;
+}
+
+.dash .kpi-delta .kpi-delta-ref {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.dash .kpi-delta--bueno {
+    background: rgba(29, 172, 138, 0.12);
+    color: #148a6d;
+}
+.dash .kpi-delta--malo {
+    background: rgba(214, 69, 69, 0.11);
+    color: #c03838;
+}
+.dash .kpi-delta--neutro {
+    background: rgba(0, 85, 140, 0.08);
+    color: var(--dash-azul);
+}
+.dash .kpi-delta--sin {
+    background: transparent;
+    color: var(--dash-suave);
+    font-weight: 400;
+    padding-left: 0;
+}
+
+body[data-theme="dark"] .dash .kpi-delta--bueno {
+    color: #4fd1ae;
+}
+body[data-theme="dark"] .dash .kpi-delta--malo {
+    color: #f08080;
+}
+body[data-theme="dark"] .dash .kpi-delta--neutro {
+    color: #7cc4ef;
+    background: rgba(124, 196, 239, 0.1);
+}
+
+/* ------------------------------ Destacados ------------------------------ */
+
+.dash .dash-destacados {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dash .dash-destacado {
+    padding: 0.85rem 1.1rem;
+    min-width: 0;
+}
+
+.dash .dash-destacado:nth-child(odd) {
+    border-right: 1px solid var(--dash-borde);
+}
+.dash .dash-destacado:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--dash-borde);
+}
+
+.dash .dash-destacado-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--dash-suave);
+}
+
+.dash .dash-destacado-label i {
+    width: 1rem;
+    color: var(--dash-celeste);
+}
+
+.dash .dash-destacado-valor {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-top: 0.2rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash .dash-destacado-nota {
+    font-size: 0.78rem;
+    color: var(--dash-suave);
+}
+
+/* ------------------------------ Cards de gráficos ------------------------------ */
+
+.dash .dash-card {
+    background: var(--dash-card);
+    border: 1px solid var(--dash-borde);
+    border-radius: var(--dash-radio);
+    box-shadow: var(--dash-sombra);
+    overflow: hidden;
+}
+
+.dash .dash-card-header {
     display: flex;
     justify-content: space-between;
-    padding: .35rem 0;
-    border-bottom: 1px dashed var(--border-color);
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1rem 1.15rem 0.25rem;
+}
+
+.dash .dash-card-titulo {
+    font-weight: 600;
+    font-size: 0.98rem;
+}
+
+.dash .dash-card-sub {
+    font-size: 0.78rem;
+    color: var(--dash-suave);
+    margin-top: 0.1rem;
+}
+
+.dash .dash-card-body {
+    padding: 0.75rem 1.15rem 1.1rem;
+}
+
+/* Selector gráfico / tabla */
+.dash .dash-vista {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--dash-borde);
+    flex-shrink: 0;
+}
+
+.dash .btn-vista {
+    border: 0;
+    background: transparent;
+    color: var(--dash-suave);
+    width: 32px;
+    height: 28px;
+    border-radius: 7px;
+    font-size: 0.85rem;
+}
+
+.dash .btn-vista.active {
+    background: var(--dash-card);
+    color: var(--dash-azul);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Gráfico + estado vacío */
+.dash .chart-wrap {
+    position: relative;
+}
+
+.dash .chart-wrap .chart-vacio {
+    display: none;
+    position: absolute;
+    inset: 0;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--dash-suave);
+    font-size: 0.88rem;
+}
+
+.dash .chart-wrap .chart-vacio i {
+    font-size: 1.6rem;
+    opacity: 0.5;
+}
+
+.dash .chart-wrap.is-vacio canvas {
+    display: none;
+}
+.dash .chart-wrap.is-vacio .chart-vacio {
+    display: flex;
+}
+
+/* Tablas de detalle */
+.dash .dash-tabla-scroll {
+    max-height: 340px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.dash .dash-tabla-scroll .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--dash-texto);
+    --bs-table-border-color: var(--dash-borde);
+    color: var(--dash-texto);
+}
+
+.dash .dash-tabla-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--dash-card);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--dash-suave);
+    border-bottom: 1px solid var(--dash-borde);
+}
+
+.dash .dash-tabla-scroll tbody td {
+    font-size: 0.86rem;
+    color: var(--dash-texto);
+    border-color: var(--dash-borde);
+    background: transparent;
+}
+
+.dash .dash-tabla-scroll .barra-pct {
+    display: inline-block;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--dash-celeste);
+    opacity: 0.55;
+    vertical-align: middle;
+    margin-right: 0.5rem;
+}
+
+/* ------------------------------ Carga ------------------------------ */
+
+.dash .dash-kpi,
+.dash .dash-card {
+    transition: opacity 0.2s ease;
+}
+
+.dash.is-cargando .dash-kpi,
+.dash.is-cargando .dash-card {
+    opacity: 0.5;
+}
+
+/* ------------------------------ Impresión ------------------------------ */
+
+@media print {
+    .dash .dash-acciones,
+    .dash .dash-vista {
+        display: none !important;
+    }
+
+    .dash .dash-filtros {
+        background: none !important;
+        color: #000;
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
+
+    .dash .dash-titulo,
+    .dash .dash-subtitulo,
+    .dash .dash-filtro-label {
+        color: #000;
+    }
+
+    .dash .dash-kpi,
+    .dash .dash-card {
+        box-shadow: none;
+        break-inside: avoid;
+    }
 }
