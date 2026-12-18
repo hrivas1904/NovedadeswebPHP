@@ -97,28 +97,42 @@ function formatearFechaArgentina(fecha) {
 //FILTROS TIPO ECOMMERCE
 function cargarAreas() {
     $.ajax({
-        url: "/rrhh/areas/lista",
+        url: "/rrhh/obtenerAreasSelector",
         method: "GET",
-        success: function (data) {
+        dataType: "json",
+
+        success: function (res) {
             const container = $("#listaAreas");
             const areaFija = $("#areaFija").val();
 
             container.empty();
 
-            data.forEach((area) => {
+            res.data.forEach((area) => {
                 const checked = areaFija == area.id_area ? "checked" : "";
                 const disabled = areaFija ? "disabled" : "";
 
-                container.append(`
-                    <label class="filtro-item">
-                        <input type="checkbox" 
-                               class="check-area" 
-                               value="${area.id_area}" 
-                               ${checked} ${disabled}>
-                        ${area.nombre}
-                    </label>
-                `);
+                const $label = $("<label>", {
+                    class: "filtro-item",
+                });
+
+                const $input = $("<input>", {
+                    type: "checkbox",
+                    class: "check-area",
+                    value: area.id_area,
+                    checked: Boolean(checked),
+                    disabled: Boolean(disabled),
+                });
+
+                $label.append(
+                    $input,
+                    document.createTextNode(" " + area.nombre),
+                );
+                container.append($label);
             });
+        },
+
+        error: function (xhr) {
+            console.error("Error al obtener las áreas:", xhr.responseText);
         },
     });
 }

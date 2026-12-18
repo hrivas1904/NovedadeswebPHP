@@ -1219,4 +1219,40 @@ class ParametrosController extends Controller
             return response()->json(['mensaje' => 'No se pudo guardar el cambio.'], 500);
         }
     }
+
+    public function actualizarCampoArea(Request $request)
+    {
+        $request->validate([
+            'id_area' => 'required|integer|min:1|exists:areas,ID_AREA',
+            'campo' => 'required|in:nombre,estado',
+            'valor' => $request->campo === 'estado'
+                ? 'required|integer|in:0,1'
+                : 'required|string|max:200',
+        ]);
+
+        try {
+
+            DB::statement(
+                'CALL SP_ACTUALIZAR_CAMPO_AREA(?, ?, ?)',
+                [
+                    $request->id_area,
+                    $request->campo,
+                    $request->valor,
+                ]
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Área actualizada correctamente',
+            ]);
+        } catch (\Exception $e) {
+
+            Log::error('Error al actualizar área: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudo actualizar el área',
+            ], 500);
+        }
+    }
 }

@@ -382,6 +382,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/parametrizacion/verArea', [ParametrosController::class, 'verDetalleArea']);
     Route::post('/parametrizacion/editarArea', [ParametrosController::class, 'editarArea'])->middleware('can:administrar');
     Route::delete('/areas/{id}', [ParametrosController::class, 'eliminarArea'])->middleware('can:administrar');
+    Route::post('/areas/actualizarCampo', [ParametrosController::class, 'actualizarCampoArea'])->middleware('can:administrar');
 
     Route::post('/categorias/crear', [ParametrosController::class, 'crearCategoria'])->middleware('can:administrar');
     Route::put('/categorias/{id}/campo', [ParametrosController::class, 'actualizarCampoCategoria'])->middleware('can:administrar');
