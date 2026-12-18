@@ -1,0 +1,33 @@
+.tabs-analisis {
+    border-bottom: 2px solid var(--color-default);
+    gap: 0.25rem;
+}
+.tabs-analisis .nav-link {
+    color: var(--color-default);
+    font-size: 0.875rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 0.5rem 0.5rem 0 0;
+    padding: 0.5rem 1rem;
+    opacity: 0.75;
+    transition: all 0.15s ease;
+}
+.tabs-analisis .nav-link i {
+    margin-right: 0.35rem;
+}
+.tabs-analisis .nav-link:hover {
+    opacity: 1;
+    background-color: rgba(0, 0, 0, 0.03);
+}
+.tabs-analisis .nav-link.active {
+    opacity: 1;
+    color: #fff;
+    background-color: var(--color-default);
+    border-color: var(--color-default);
+}
+.tab-body-analisis {
+    border-top: none;
+    border-radius: 0 0 0.5rem 0.5rem;
+    padding: 1rem;
+}

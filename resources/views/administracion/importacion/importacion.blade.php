@@ -3,25 +3,36 @@
 @section('title', 'Gestión Financiera')
 
 @section('content')
-<div class="container-fluid">
-    <h3 class="tituloVista mb-3">IMPORTACIÓN</h3>
-    <div class="d-flex gap-3">
-        <button type="button" id="btnIrComparativo6Meses" class="btn btn-sm btn-analisis active" style="color: var(--color-default);"
+<nav aria-label="breadcrumb" class="hp3c-breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">
+            <a href="{{ url('/') }}">
+                <i class="fa-solid fa-house me-1"></i>Inicio
+            </a>
+        </li>
+        <li class="breadcrumb-item">Administración</li>
+        <li class="breadcrumb-item">Gestión financiera</li>
+        <li class="breadcrumb-item active" aria-current="page">Importación</li>
+    </ol>
+</nav>
+
+<h3 class="tituloVista mb-3">Importación</h3>
+<ul class="nav nav-tabs tabs-analisis" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button type="button" id="btnIrComparativo6Meses" class="nav-link btn-analisis active" role="tab"
             data-url="{{ route('administracion.importMovCajaView') }}">
-            <i class="fa-solid fa-cash-register"></i>
-            Caja
+            <i class="fa-solid fa-cash-register"></i> Caja
         </button>
-
-        <button type="button" id="btnIrPresupuestoEjecutado" class="btn btn-sm btn-analisis" style="color: var(--color-default);"
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button" id="btnIrPresupuestoEjecutado" class="nav-link btn-analisis" role="tab"
             data-url="{{ route('administracion.importTsvView') }}">
-            <i class="fa-solid fa-file-circle-plus"></i>
-            TSV
+            <i class="fa-solid fa-file-circle-plus"></i> TSV
         </button>
-    </div>
-    <hr style="color: var(--color-default); border: 1px solid;" />
-    <div class="renderBodyImportacion card">
+    </li>
+</ul>
 
-    </div>
+<div class="renderBodyImportacion card tab-body-analisis">
 </div>
 @endsection
 

@@ -3,37 +3,48 @@
 @section('title', 'Gestión Financiera')
 
 @section('content')
-<div class="container-fluid">
-    <h3 class="tituloVista mb-3">CONCILIACIONES</h3>
-    <div class="d-flex gap-3">
-        <button type="button" id="btnIrFlujoFondos" class="btn btn-sm btn-analisis active" style="color: var(--color-default);"
+<nav aria-label="breadcrumb" class="hp3c-breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">
+            <a href="{{ url('/') }}">
+                <i class="fa-solid fa-house me-1"></i>Inicio
+            </a>
+        </li>
+        <li class="breadcrumb-item">Administración</li>
+        <li class="breadcrumb-item">Gestión financiera</li>
+        <li class="breadcrumb-item active" aria-current="page">Conciliaciones</li>
+    </ol>
+</nav>
+
+<h3 class="tituloVista mb-3">Conciliaciones</h3>
+<ul class="nav nav-tabs tabs-analisis" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button type="button" id="btnIrFlujoFondos" class="nav-link btn-analisis active" role="tab"
             data-url="{{ route('administracion.conciliacionesMacroView') }}">
-            <i class="fa-solid fa-building-columns"></i>
-            MACRO
+            <i class="fa-solid fa-building-columns"></i> MACRO
         </button>
-
-        <button type="button" id="btnIrComparativo6Meses" class="btn btn-sm btn-analisis" style="color: var(--color-default);"
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button" id="btnIrComparativo6Meses" class="nav-link btn-analisis" role="tab"
             data-url="{{ route('administracion.conciliacionesNacionView') }}">
-            <i class="fa-solid fa-building-columns"></i>
-            NACIÓN
+            <i class="fa-solid fa-building-columns"></i> NACIÓN
         </button>
-
-        <button type="button" id="btnIrPresupuestoEjecutado" class="btn btn-sm btn-analisis" style="color: var(--color-default);"
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button" id="btnIrPresupuestoEjecutado" class="nav-link btn-analisis" role="tab"
             data-url="{{ route('administracion.conciliacionesFrances986View') }}">
-            <i class="fa-solid fa-building-columns"></i>
-            FRANCÉS (986)
+            <i class="fa-solid fa-building-columns"></i> FRANCÉS (986)
         </button>
-
-        <button type="button" id="btnIrResumenAnual" class="btn btn-sm btn-analisis" style="color: var(--color-default);"
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button" id="btnIrResumenAnual" class="nav-link btn-analisis" role="tab"
             data-url="{{ route('administracion.conciliacionesFrances1001View') }}">
-            <i class="fa-solid fa-building-columns"></i>
-            FRANCÉS (1001)
+            <i class="fa-solid fa-building-columns"></i> FRANCÉS (1001)
         </button>
-    </div>
-    <hr style="color: var(--color-default); border: 1px solid;" />
-    <div class="renderBodyAnalisis">
+    </li>
+</ul>
 
-    </div>
+<div class="renderBodyAnalisis card tab-body-analisis">
 </div>
 @endsection
 

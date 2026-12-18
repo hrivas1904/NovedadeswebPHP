@@ -3,7 +3,20 @@
 @section('title', 'Gestión Financiera')
 
 @section('content')
-<h3 class="tituloVista">MOVIMIENTOS</h3>
+<nav aria-label="breadcrumb" class="hp3c-breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">
+            <a href="{{ url('/') }}">
+                <i class="fa-solid fa-house me-1"></i>Inicio
+            </a>
+        </li>
+        <li class="breadcrumb-item">Administración</li>
+        <li class="breadcrumb-item">Gestión financiera</li>
+        <li class="breadcrumb-item active" aria-current="page">Movimientos</li>
+    </ol>
+</nav>
+
+<h3 class="tituloVista">Movimientos</h3>
 <div class="d-flex gap-1 mb-2">
     <div class="col-9 d-flex">
         <div class="form-control">
