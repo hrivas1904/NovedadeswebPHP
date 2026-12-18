@@ -151,91 +151,41 @@
             border: 1px solid #fee2e2;
         }
 
-        .loader-overlay {
+        .overlay-login {
             position: fixed;
             inset: 0;
-            background: white;
+            z-index: 1050;
+            background: #f8f9fa;
+            /* sólido: antes rgba(248, 249, 250, .92) */
             display: flex;
-            justify-content: center;
             align-items: center;
-            z-index: 9999;
+            justify-content: center;
         }
 
-        .loader-content {
-            text-align: center;
+        .overlay-login .spinner-border {
+            color: var(--color-default);
+            will-change: transform;
         }
 
-        .logo-spinner {
-            width: 200px;
-            max-width: 70vw;
-            animation: pulse 1.5s infinite ease-in-out;
+        .overlay-login.d-none {
+            display: none !important;
         }
 
-        @keyframes pulse {
-            0% {
-                transform: scale(1);
-                opacity: .6;
-            }
-
-            50% {
-                transform: scale(1.15);
-                opacity: 1;
-            }
-
-            100% {
-                transform: scale(1);
-                opacity: .6;
-            }
-        }
-
-        .dots span {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            margin: 0 4px;
-            background: var(--color-default);
-            border-radius: 50%;
-            opacity: 0.3;
-            animation: blink 1.4s infinite;
-        }
-
-        .dots span:nth-child(2) {
-            animation-delay: 0.2s;
-        }
-
-        .dots span:nth-child(3) {
-            animation-delay: 0.4s;
-        }
-
-        @keyframes blink {
-
-            0%,
-            80%,
-            100% {
-                opacity: 0.3;
-                transform: scale(0.8);
-            }
-
-            40% {
-                opacity: 1;
-                transform: scale(1.2);
-            }
+        .overlay-login .spinner-border {
+            color: var(--color-default);
         }
     </style>
 </head>
 
 <body>
 
-    <div id="loader" class="loader-overlay d-none">
-        <div class="loader-content">
-            <img src="{{ asset('img/logo_2.png') }}" class="logo-spinner" alt="Cargando...">
-            <h5 class="fw-semibold mt-5" style="color: var(--color-accent)">Iniciando sesión...</h5>
-            <div class="dots mt-3">
-                <span></span><span></span><span></span>
-            </div>
+    <div id="overlayLogin" class="overlay-login d-none" role="status" aria-live="polite">
+        <div class="d-flex flex-column align-items-center gap-3">
+            <img src="{{ asset('img/logo_2.png') }}" alt="" style="height: 90px; width: auto;">
+            <div class="spinner-border" aria-hidden="true"></div>
+            <span class="text-muted">Iniciando sesión…</span>
         </div>
     </div>
-
     <div class="login-card">
         <div class="login-header">
             <img src="{{ asset('img/logo_2.png') }}" alt="Empresa Logo" class="login-logo">
@@ -244,20 +194,20 @@
         </div>
 
         @if ($errors->any())
-            <div class="error-message">
-                @foreach ($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
-            </div>
+        <div class="error-message">
+            @foreach ($errors->all() as $error)
+            <div>{{ $error }}</div>
+            @endforeach
+        </div>
         @endif
 
         @if (session('success'))
-            <div class="alert alert-success">
-                {{ session('success') }}
-            </div>
+        <div class="alert alert-success">
+            {{ session('success') }}
+        </div>
         @endif
 
-        <form action="{{ route('login.post') }}" method="POST" onsubmit="showLoader()">
+        <form id="formLogin" action="{{ route('login.post') }}" method="POST">
             @csrf
             <div class="mb-3">
                 <label class="form-label">USUARIO/LEGAJO</label>
@@ -275,14 +225,17 @@
                     </button>
                 </div>
             </div>
-            <button type="submit" class="btn-login">INGRESAR</button>
+            <button type="submit" id="btnIngresar" class="btn-login">
+                <span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
+                <span class="texto">INGRESAR</span>
+            </button>
             @if (config('accesos.autogestion_usuarios'))
             <a href="{{ route('usuario') }}" class="btn-Usuario text-center d-block" style="text-decoration: none;">
                 CREAR USUARIO
             </a>
             {{-- Oculto en producción
             <a href="{{ route('forgotPassword') }}" class="text-center d-block mt-2" style="color: #0b3c6d; background-color: transparent; border: none; text-decoration:none;">
-                Olvidé mi contraseña
+            Olvidé mi contraseña
             </a>
             --}}
             @else
@@ -309,13 +262,21 @@
             }
         }
 
-        function showLoader() {
-            $("#loader").removeClass("d-none");
-        }
+        $('#formLogin').on('submit', function() {
+            $('#btnIngresar').prop('disabled', true)
+                .find('.spinner-border').removeClass('d-none').end()
+                .find('.texto').text('INGRESANDO…');
+            $('#overlayLogin').removeClass('d-none');
+        });
 
-        function hideLoader() {
-            $("#loader").addClass("d-none");
-        }
+        window.addEventListener('pageshow', function(e) {
+            if (e.persisted) {
+                $('#overlayLogin').addClass('d-none');
+                $('#btnIngresar').prop('disabled', false)
+                    .find('.spinner-border').addClass('d-none').end()
+                    .find('.texto').text('INGRESAR');
+            }
+        });
     </script>
 
 </body>
