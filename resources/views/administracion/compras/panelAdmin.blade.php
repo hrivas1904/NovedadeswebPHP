@@ -230,6 +230,7 @@
                         <table id="tablaPedidosCompras" class="table table-striped nowrap">
                             <thead class="table-light">
                                 <tr>
+                                    <th>ID</th>
                                     <th>FECHA</th>
                                     <th>PRIORIDAD</th>
                                     <th>SOLICITANTE</th>
@@ -796,12 +797,69 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="modalEliminarPedido" tabindex="-1">
+    <div class="modal-dialog modal-md modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    ELIMINAR PEDIDO DE COMPRA
+                </h5>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal">
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    El pedido quedará registrado como eliminado y no
+                    podrá continuar con el circuito de compras.
+                </div>
+                <div class="mb-3">
+                    <label for="inputMotivoEliminacion" class="form-label">
+                        Motivo de eliminación
+                        <span class="text-danger">*</span>
+                    </label>
+                    <textarea
+                        class="form-control"
+                        id="inputMotivoEliminacion"
+                        rows="3"
+                        maxlength="1000"
+                        required
+                        placeholder="Indique el motivo de eliminación..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="btnConfirmarEliminacion">
+                    <i class="fa-regular fa-trash-can me-1"></i>
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 @endpush
 
 @php
 $userId = Auth::id();
 $puedeAutorizarPedidos = Gate::allows('compras-autorizar');
 $puedeAprobarGerencia = Gate::allows('compras-gerencia');
+$esAdministrador = Auth::user()->rol === 'Administrador/a';
+$esJefaAdministracion = (int) $userId === 6;
+$puedeRechazarPedidos = Auth::user()->rol === 'Administrador/a' || $esJefaAdministracion;
+$puedeGestionarCualquierPedido = $esAdministrador || in_array((int) $userId, [6, 15], true);
+$puedeRechazarPedidos = $puedeGestionarCualquierPedido;
+$puedeEliminarCualquierPedido = $puedeGestionarCualquierPedido;
 @endphp
 
 @push('scripts')
@@ -809,6 +867,9 @@ $puedeAprobarGerencia = Gate::allows('compras-gerencia');
     const USER_ID = @js($userId);
     const PUEDE_AUTORIZAR_PEDIDOS = @js($puedeAutorizarPedidos);
     const PUEDE_APROBAR_GERENCIA = @js($puedeAprobarGerencia);
+    const ES_JEFA_ADMINISTRACION = @js($esJefaAdministracion);
+    const PUEDE_RECHAZAR_PEDIDOS = @js($puedeRechazarPedidos);
+    const PUEDE_ELIMINAR_CUALQUIER_PEDIDO = @js($puedeEliminarCualquierPedido);
 </script>
 
 <script src="{{ asset('js/administracion/compras/cargarPedido.js') }}"></script>

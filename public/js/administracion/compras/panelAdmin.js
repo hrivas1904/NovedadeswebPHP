@@ -1,4 +1,5 @@
 const esMovil = window.matchMedia("(max-width: 767.98px)").matches;
+let PEDIDO_ELIMINACION_ID = null;
 
 $(function () {
     filtrarPedidos();
@@ -22,6 +23,59 @@ function getScrollY() {
 function filtrarPedidos() {
     const valor = $("#buscarPedido").val();
     $("#tablaPedidosCompras").DataTable().search(valor).draw();
+}
+
+function renderizarColumnasPedidos(columnas) {
+    return columnas.map(function (columna) {
+        const renderOriginal = columna.render;
+
+        return {
+            ...columna,
+
+            render: function (data, type, row, meta) {
+                const eliminado = Boolean(row.deleted_at);
+                const rechazado = row.autorizacion === "RECHAZADA";
+
+                // PEDIDOS ELIMINADOS O RECHAZADOS
+                if (eliminado || rechazado) {
+                    // CONSERVAR ID
+                    if (columna.data === "id") {
+                        return data;
+                    }
+
+                    // MOSTRAR MOTIVO EN DESCRIPCIÓN
+                    if (columna.data === "descripcion") {
+                        const motivo =
+                            (eliminado
+                                ? row.motivoEliminacion
+                                : row.motivoRechazo) ||
+                            "Sin motivo especificado";
+
+                        const mensaje = eliminado
+                            ? `Eliminado por: ${motivo}`
+                            : `Rechazado por: ${motivo}`;
+
+                        if (type !== "display") {
+                            return mensaje;
+                        }
+
+                        // Evitar interpretar el motivo como HTML
+                        return $("<div>").text(mensaje).html();
+                    }
+
+                    // OCULTAR LAS DEMÁS COLUMNAS
+                    return "";
+                }
+
+                // CONSERVAR LOS RENDERS ORIGINALES
+                if (typeof renderOriginal === "function") {
+                    return renderOriginal.call(this, data, type, row, meta);
+                }
+
+                return data ?? "";
+            },
+        };
+    });
 }
 
 $("#tablaPedidosCompras").DataTable({
@@ -51,21 +105,30 @@ $("#tablaPedidosCompras").DataTable({
     scrollCollapse: true,
     scrollY: esMovil ? "" : getScrollY(),
     dom: "tir",
+
     columnDefs: [
         {
-            targets: [4, 5],
+            targets: [5, 6],
             className: "text-wrap",
         },
     ],
+
     createdRow: function (row, data) {
         if (
+            !data.deleted_at &&
             data.autorizacion === "REQUIERE AUTORIZACIÓN GERENTE" &&
             data.estado === "PENDIENTE"
         ) {
             $(row).addClass("pedido-requiere-gerencia");
         }
     },
-    columns: [
+
+    columns: renderizarColumnasPedidos([
+        {
+            data: "id",
+            width: "5%",
+            className: "text-center",
+        },
         {
             data: "fecha",
             width: "6%",
@@ -73,46 +136,77 @@ $("#tablaPedidosCompras").DataTable({
                 if (type === "sort" || type === "type") {
                     return data;
                 }
+
                 return formatearFechaArgentina(data);
             },
         },
-        { data: "prioridad", width: "7%" },
-        { data: "solicitante", width: "10%" },
-        { data: "sector", width: "9%", visible: false },
-        { data: "proveedor", width: "12%" },
-        { data: "descripcion", className: "align-middle", width: "24%" },
-        { data: "autorizacion", width: "11%" },
-        { data: "estado", width: "8%" },
+        {
+            data: "prioridad",
+            width: "7%",
+        },
+        {
+            data: "solicitante",
+            width: "10%",
+        },
+        {
+            data: "sector",
+            width: "9%",
+            visible: false,
+        },
+        {
+            data: "proveedor",
+            width: "12%",
+        },
+        {
+            data: "descripcion",
+            className: "align-middle",
+            width: "19%",
+        },
+        {
+            data: "autorizacion",
+            width: "11%",
+        },
+        {
+            data: "estado",
+            width: "8%",
+        },
         {
             data: null,
             width: "7%",
             className: "text-center",
+
             render: function (data, type, row) {
-                let label = null;
+                let label = "";
+
                 if (data.factura_descargada === 0) {
                     label = `
-                        <span class="badge bg-primary">Nuevo</span>
+                        <span class="badge bg-primary">
+                            Nuevo
+                        </span>
                     `;
-                } else {
-                    label = ``;
                 }
+
                 if (data.tiene_factura) {
                     return `
                         <span class="badge bg-success">
-                            <a href="/administracion/compras/factura/${row.id}/descargar"
-                            class="text-white text-decoration-none btnFactura"
-                            title="Factura disponible. Descargar.">
-                                <i class="fa-solid fa-file-arrow-down"></i> Factura
+                            <a
+                                href="/administracion/compras/factura/${row.id}/descargar"
+                                class="text-white text-decoration-none btnFactura"
+                                title="Factura disponible. Descargar.">
+
+                                <i class="fa-solid fa-file-arrow-down"></i>
+                                Factura
+
                             </a>
                         </span>
+
                         ${label}
                     `;
                 }
-                return `
-                    
-                `;
+
+                return "";
             },
-        },        
+        },
         {
             data: null,
             width: "5%",
@@ -121,77 +215,123 @@ $("#tablaPedidosCompras").DataTable({
             className: "text-center acciones-nowrap",
 
             render: function (data) {
-
-                if (!PUEDE_AUTORIZAR_PEDIDOS) {
-                    return "";
-                }
-
-                if (data.estado === "GENERADO") {
+                // PEDIDOS ELIMINADOS O RECHAZADOS
+                if (data.deleted_at || data.autorizacion === "RECHAZADA") {
                     return "";
                 }
 
                 const ES_GERENTE = PUEDE_APROBAR_GERENCIA;
 
+                const ES_SOLICITANTE =
+                    Number(data.solicitante_id) === Number(USER_ID);
+
+                const AUTORIZACION_PENDIENTE = [
+                    "PENDIENTE",
+                    "REQUIERE AUTORIZACIÓN GERENTE",
+                ].includes(data.autorizacion);
+
+                const PUEDE_ELIMINAR =
+                    AUTORIZACION_PENDIENTE &&
+                    (ES_SOLICITANTE || PUEDE_ELIMINAR_CUALQUIER_PEDIDO);
+
+                const PUEDE_RECHAZAR =
+                    AUTORIZACION_PENDIENTE &&
+                    PUEDE_RECHAZAR_PEDIDOS &&
+                    data.estado !== "GENERADO";
                 let acciones = "";
 
-                // AUTORIZACIÓN PENDIENTE
-                if (data.autorizacion === "PENDIENTE") {
-
-                    if (ES_GERENTE) {
-                        return "";
-                    }
-
-                    acciones = `
+                // APROBACIÓN POR ADMINISTRACIÓN
+                if (
+                    PUEDE_AUTORIZAR_PEDIDOS &&
+                    !ES_GERENTE &&
+                    data.autorizacion === "PENDIENTE" &&
+                    data.estado !== "GENERADO"
+                ) {
+                    acciones += `
                         <li>
-                            <button type="button"
+                            <button
+                                type="button"
                                 class="dropdown-item btnAutorizar"
                                 data-id="${data.id}">
+
                                 <i class="fa-regular fa-square-check me-2 text-success"></i>
                                 Aprobar pedido
-                            </button>
-                        </li>
 
-                        <li>
-                            <button type="button"
-                                class="dropdown-item btnRechazar"
-                                data-id="${data.id}">
-                                <i class="fa-regular fa-circle-xmark me-2 text-danger"></i>
-                                Rechazar pedido
                             </button>
                         </li>
                     `;
                 }
 
-                // AUTORIZACIÓN DE GERENCIA
-                else if (
+                // APROBACIÓN POR GERENCIA
+                if (
+                    PUEDE_AUTORIZAR_PEDIDOS &&
+                    ES_GERENTE &&
                     data.autorizacion === "REQUIERE AUTORIZACIÓN GERENTE" &&
-                    ES_GERENTE
+                    data.estado !== "GENERADO"
                 ) {
-
-                    acciones = `
+                    acciones += `
                         <li>
-                            <button type="button"
+                            <button
+                                type="button"
                                 class="dropdown-item btnAutorizarGerente"
                                 data-id="${data.id}">
+
                                 <i class="fa-regular fa-square-check me-2 text-success"></i>
                                 Autorizar como gerente
+
                             </button>
                         </li>
+                    `;
+                }
 
+                // RECHAZAR PEDIDO
+                if (PUEDE_RECHAZAR) {
+                    acciones += `
                         <li>
-                            <button type="button"
+                            <button
+                                type="button"
                                 class="dropdown-item btnRechazar"
                                 data-id="${data.id}">
+
                                 <i class="fa-regular fa-circle-xmark me-2 text-danger"></i>
                                 Rechazar pedido
+
+                            </button>
+                        </li>
+                    `;
+                }
+
+                // ELIMINAR PEDIDO
+                if (PUEDE_ELIMINAR) {
+                    if (acciones) {
+                        acciones += `
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                        `;
+                    }
+
+                    acciones += `
+                        <li>
+                            <button
+                                type="button"
+                                class="dropdown-item text-danger btnEliminarPedido"
+                                data-id="${data.id}">
+
+                                <i class="fa-regular fa-trash-can me-2"></i>
+                                Eliminar pedido
+
                             </button>
                         </li>
                     `;
                 }
 
                 // PEDIDO APROBADO
-                else if (data.autorizacion === "APROBADA") {
-
+                if (
+                    PUEDE_AUTORIZAR_PEDIDOS &&
+                    data.autorizacion === "APROBADA" &&
+                    data.estado !== "GENERADO"
+                ) {
                     return `
                         <input
                             type="checkbox"
@@ -226,9 +366,88 @@ $("#tablaPedidosCompras").DataTable({
 
                     </div>
                 `;
-            }
+            },
         },
-    ],
+    ]),
+});
+
+$(document).on("click", ".btnEliminarPedido", function () {
+    PEDIDO_ELIMINACION_ID = $(this).data("id");
+
+    $("#inputMotivoEliminacion").val("");
+    $("#modalEliminarPedido").modal("show");
+});
+
+$("#btnConfirmarEliminacion").on("click", function () {
+    const motivo = $("#inputMotivoEliminacion").val().trim();
+
+    if (!motivo) {
+        Swal.fire({
+            icon: "warning",
+            title: "Motivo requerido",
+            text: "Debe indicar el motivo de eliminación del pedido.",
+        });
+
+        return;
+    }
+
+    if (!PEDIDO_ELIMINACION_ID) {
+        return;
+    }
+
+    const $boton = $(this);
+
+    $boton.prop("disabled", true);
+
+    $.ajax({
+        url: "/administracion/compras/eliminar",
+        type: "POST",
+
+        headers: {
+            "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr("content"),
+        },
+
+        data: {
+            id: PEDIDO_ELIMINACION_ID,
+            motivoEliminacion: motivo,
+        },
+
+        success: function () {
+            $("#modalEliminarPedido").modal("hide");
+
+            Swal.fire({
+                icon: "success",
+                title: "¡Operación exitosa!",
+                text: "Pedido eliminado correctamente.",
+                timer: 1800,
+                showConfirmButton: false,
+            });
+
+            $("#tablaPedidosCompras").DataTable().ajax.reload(null, false);
+        },
+
+        error: function (xhr) {
+            console.error(xhr.responseText);
+
+            Swal.fire({
+                icon: "error",
+                title: "Error",
+                text:
+                    xhr.responseJSON?.mensaje ??
+                    xhr.responseJSON?.message ??
+                    "No fue posible eliminar el pedido.",
+            });
+        },
+
+        complete: function () {
+            $boton.prop("disabled", false);
+        },
+    });
+});
+
+$("#modalEliminarPedido").on("hidden.bs.modal", function () {
+    PEDIDO_ELIMINACION_ID = null;
+    $("#inputMotivoEliminacion").val("");
 });
 
 $(document).on("click", ".btnFactura", async function (e) {
