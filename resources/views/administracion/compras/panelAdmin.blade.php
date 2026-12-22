@@ -854,12 +854,6 @@
 $userId = Auth::id();
 $puedeAutorizarPedidos = Gate::allows('compras-autorizar');
 $puedeAprobarGerencia = Gate::allows('compras-gerencia');
-$esAdministrador = Auth::user()->rol === 'Administrador/a';
-$esJefaAdministracion = (int) $userId === 6;
-$puedeRechazarPedidos = Auth::user()->rol === 'Administrador/a' || $esJefaAdministracion;
-$puedeGestionarCualquierPedido = $esAdministrador || in_array((int) $userId, [6, 15], true);
-$puedeRechazarPedidos = $puedeGestionarCualquierPedido;
-$puedeEliminarCualquierPedido = $puedeGestionarCualquierPedido;
 @endphp
 
 @push('scripts')
@@ -867,9 +861,6 @@ $puedeEliminarCualquierPedido = $puedeGestionarCualquierPedido;
     const USER_ID = @js($userId);
     const PUEDE_AUTORIZAR_PEDIDOS = @js($puedeAutorizarPedidos);
     const PUEDE_APROBAR_GERENCIA = @js($puedeAprobarGerencia);
-    const ES_JEFA_ADMINISTRACION = @js($esJefaAdministracion);
-    const PUEDE_RECHAZAR_PEDIDOS = @js($puedeRechazarPedidos);
-    const PUEDE_ELIMINAR_CUALQUIER_PEDIDO = @js($puedeEliminarCualquierPedido);
 </script>
 
 <script src="{{ asset('js/administracion/compras/cargarPedido.js') }}"></script>

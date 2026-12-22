@@ -112,9 +112,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('compras', fn(User $user): bool => $user->estado === 'ACTIVO' && (
             (filled($user->rol) && $user->rol !== 'Colaborador/a')
             || $user->username === 'acontable'
-            || collect(['compras_catalogo', 'compras_orden', 'compras_exportar', 'compras_autorizar', 'compras_gerencia', 'compras_facturas'])
+            || collect(['compras_catalogo', 'compras_orden', 'compras_exportar', 'compras_autorizar', 'compras_gerencia', 'compras_facturas', 'compras_ver_todos'])
                 ->contains(fn(string $lista): bool => $habilitado($user, $lista))
         ));
+
+        // Administrador/a y los usuarios de la lista ven los pedidos de todos; el resto, solo los propios
+        Gate::define('compras-ver-todos', fn(User $user): bool => $habilitado($user, 'compras_ver_todos')
+            || ($user->estado === 'ACTIVO' && $user->rol === 'Administrador/a'));
 
         Gate::define('compras-operar', fn(User $user): bool => $user->username !== 'acontable'
             && Gate::forUser($user)->allows('compras'));

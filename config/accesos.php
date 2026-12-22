@@ -25,6 +25,7 @@ return [
     'compras_autorizar' => $ids('ACCESO_COMPRAS_AUTORIZAR', '1,2,5,6,15,49,217'),
     'compras_gerencia'  => $ids('ACCESO_COMPRAS_GERENCIA', '5'),
     'compras_facturas'  => $ids('ACCESO_COMPRAS_FACTURAS', '1,2,3,5,6,15,18,49,111,120,217'),
+    'compras_ver_todos' => $ids('ACCESO_COMPRAS_VER_TODOS', '6,15,49,217'),   // además de Administrador/a, ven los pedidos de todos; el resto, solo los propios
     'compras_no_eliminar' => $ids('BLOQUEO_COMPRAS_ELIMINAR', '222'),   // no pueden borrar presupuestos, órdenes ni remitos
 
     // Se suman a los roles que ya tienen acceso

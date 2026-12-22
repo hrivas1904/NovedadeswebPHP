@@ -336,7 +336,7 @@ class ComprasController extends Controller
         ]);
 
         $data = DB::select(
-            "CALL SP_LISTAR_PEDIDOS_COMPRAS(?,?,?,?,?,?,?)",
+            "CALL SP_LISTAR_PEDIDOS_COMPRAS(?,?,?,?,?,?,?,?)",
             [
                 Auth::id(),
                 $request->prioridades ?: null,
@@ -345,6 +345,7 @@ class ComprasController extends Controller
                 $request->desde ?: null,
                 $request->hasta ?: null,
                 $request->tieneFactura ?: null,
+                Gate::allows('compras-ver-todos') ? 1 : 0,
             ]
         );
 

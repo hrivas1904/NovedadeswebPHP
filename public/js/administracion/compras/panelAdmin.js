@@ -36,14 +36,16 @@ function renderizarColumnasPedidos(columnas) {
                 const eliminado = Boolean(row.deleted_at);
                 const rechazado = row.autorizacion === "RECHAZADA";
 
-                // PEDIDOS ELIMINADOS O RECHAZADOS
                 if (eliminado || rechazado) {
-                    // CONSERVAR ID
-                    if (columna.data === "id") {
+                    // CONSERVAR EL ORDENAMIENTO POR FECHA
+                    if (
+                        columna.data === "fecha" &&
+                        (type === "sort" || type === "type")
+                    ) {
                         return data;
                     }
 
-                    // MOSTRAR MOTIVO EN DESCRIPCIÓN
+                    // MOSTRAR ID Y MOTIVO DEL PEDIDO
                     if (columna.data === "descripcion") {
                         const motivo =
                             (eliminado
@@ -52,22 +54,19 @@ function renderizarColumnasPedidos(columnas) {
                             "Sin motivo especificado";
 
                         const mensaje = eliminado
-                            ? `Eliminado por: ${motivo}`
-                            : `Rechazado por: ${motivo}`;
+                            ? `Pedido #${row.id} - Eliminado por: ${motivo}`
+                            : `Pedido #${row.id} - Rechazado por: ${motivo}`;
 
                         if (type !== "display") {
                             return mensaje;
                         }
 
-                        // Evitar interpretar el motivo como HTML
                         return $("<div>").text(mensaje).html();
                     }
 
-                    // OCULTAR LAS DEMÁS COLUMNAS
                     return "";
                 }
 
-                // CONSERVAR LOS RENDERS ORIGINALES
                 if (typeof renderOriginal === "function") {
                     return renderOriginal.call(this, data, type, row, meta);
                 }
@@ -92,6 +91,7 @@ $("#tablaPedidosCompras").DataTable({
             d.tieneFactura = $("#filtroFactura").val();
         },
     },
+
     order: [[0, "desc"]],
     destroy: true,
     responsive: false,
@@ -108,7 +108,7 @@ $("#tablaPedidosCompras").DataTable({
 
     columnDefs: [
         {
-            targets: [5, 6],
+            targets: [4, 5],
             className: "text-wrap",
         },
     ],
@@ -160,7 +160,7 @@ $("#tablaPedidosCompras").DataTable({
         {
             data: "descripcion",
             className: "align-middle",
-            width: "19%",
+            width: "24%",
         },
         {
             data: "autorizacion",
@@ -189,6 +189,7 @@ $("#tablaPedidosCompras").DataTable({
                 if (data.tiene_factura) {
                     return `
                         <span class="badge bg-success">
+
                             <a
                                 href="/administracion/compras/factura/${row.id}/descargar"
                                 class="text-white text-decoration-none btnFactura"
@@ -198,6 +199,7 @@ $("#tablaPedidosCompras").DataTable({
                                 Factura
 
                             </a>
+
                         </span>
 
                         ${label}
@@ -220,89 +222,96 @@ $("#tablaPedidosCompras").DataTable({
                     return "";
                 }
 
+                // PEDIDOS GENERADOS
+                if (data.estado === "GENERADO") {
+                    return "";
+                }
+
                 const ES_GERENTE = PUEDE_APROBAR_GERENCIA;
 
-                const ES_SOLICITANTE =
-                    Number(data.solicitante_id) === Number(USER_ID);
-
-                const AUTORIZACION_PENDIENTE = [
-                    "PENDIENTE",
-                    "REQUIERE AUTORIZACIÓN GERENTE",
-                ].includes(data.autorizacion);
-
-                const PUEDE_ELIMINAR =
-                    AUTORIZACION_PENDIENTE &&
-                    (ES_SOLICITANTE || PUEDE_ELIMINAR_CUALQUIER_PEDIDO);
-
-                const PUEDE_RECHAZAR =
-                    AUTORIZACION_PENDIENTE &&
-                    PUEDE_RECHAZAR_PEDIDOS &&
-                    data.estado !== "GENERADO";
                 let acciones = "";
 
-                // APROBACIÓN POR ADMINISTRACIÓN
-                if (
-                    PUEDE_AUTORIZAR_PEDIDOS &&
-                    !ES_GERENTE &&
-                    data.autorizacion === "PENDIENTE" &&
-                    data.estado !== "GENERADO"
-                ) {
-                    acciones += `
-                        <li>
-                            <button
-                                type="button"
-                                class="dropdown-item btnAutorizar"
-                                data-id="${data.id}">
+                // AUTORIZACIONES Y RECHAZOS
+                if (PUEDE_AUTORIZAR_PEDIDOS) {
+                    // AUTORIZACIÓN PENDIENTE
+                    if (data.autorizacion === "PENDIENTE" && !ES_GERENTE) {
+                        acciones += `
+                            <li>
+                                <button
+                                    type="button"
+                                    class="dropdown-item btnAutorizar"
+                                    data-id="${data.id}">
 
-                                <i class="fa-regular fa-square-check me-2 text-success"></i>
-                                Aprobar pedido
+                                    <i class="fa-regular fa-square-check me-2 text-success"></i>
+                                    Aprobar pedido
 
-                            </button>
-                        </li>
-                    `;
-                }
+                                </button>
+                            </li>
 
-                // APROBACIÓN POR GERENCIA
-                if (
-                    PUEDE_AUTORIZAR_PEDIDOS &&
-                    ES_GERENTE &&
-                    data.autorizacion === "REQUIERE AUTORIZACIÓN GERENTE" &&
-                    data.estado !== "GENERADO"
-                ) {
-                    acciones += `
-                        <li>
-                            <button
-                                type="button"
-                                class="dropdown-item btnAutorizarGerente"
-                                data-id="${data.id}">
+                            <li>
+                                <button
+                                    type="button"
+                                    class="dropdown-item btnRechazar"
+                                    data-id="${data.id}">
 
-                                <i class="fa-regular fa-square-check me-2 text-success"></i>
-                                Autorizar como gerente
+                                    <i class="fa-regular fa-circle-xmark me-2 text-danger"></i>
+                                    Rechazar pedido
 
-                            </button>
-                        </li>
-                    `;
-                }
+                                </button>
+                            </li>
+                        `;
+                    }
 
-                // RECHAZAR PEDIDO
-                if (PUEDE_RECHAZAR) {
-                    acciones += `
-                        <li>
-                            <button
-                                type="button"
-                                class="dropdown-item btnRechazar"
-                                data-id="${data.id}">
+                    // AUTORIZACIÓN DE GERENCIA
+                    else if (
+                        data.autorizacion === "REQUIERE AUTORIZACIÓN GERENTE" &&
+                        ES_GERENTE
+                    ) {
+                        acciones += `
+                            <li>
+                                <button
+                                    type="button"
+                                    class="dropdown-item btnAutorizarGerente"
+                                    data-id="${data.id}">
 
-                                <i class="fa-regular fa-circle-xmark me-2 text-danger"></i>
-                                Rechazar pedido
+                                    <i class="fa-regular fa-square-check me-2 text-success"></i>
+                                    Autorizar como gerente
 
-                            </button>
-                        </li>
-                    `;
+                                </button>
+                            </li>
+
+                            <li>
+                                <button
+                                    type="button"
+                                    class="dropdown-item btnRechazar"
+                                    data-id="${data.id}">
+
+                                    <i class="fa-regular fa-circle-xmark me-2 text-danger"></i>
+                                    Rechazar pedido
+
+                                </button>
+                            </li>
+                        `;
+                    }
+
+                    // PEDIDO APROBADO
+                    else if (data.autorizacion === "APROBADA") {
+                        return `
+                            <input
+                                type="checkbox"
+                                class="form-check-input chkPedido"
+                                value="${data.id}">
+                        `;
+                    }
                 }
 
                 // ELIMINAR PEDIDO
-                if (PUEDE_ELIMINAR) {
+                // ELIMINAR PEDIDO: solo el que lo pidió, mientras no esté aprobado
+                if (
+                    Number(data.solicitante_id) === Number(USER_ID) &&
+                    (data.autorizacion === "PENDIENTE" ||
+                        data.autorizacion === "REQUIERE AUTORIZACIÓN GERENTE")
+                ) {
                     if (acciones) {
                         acciones += `
                             <li>
@@ -323,20 +332,6 @@ $("#tablaPedidosCompras").DataTable({
 
                             </button>
                         </li>
-                    `;
-                }
-
-                // PEDIDO APROBADO
-                if (
-                    PUEDE_AUTORIZAR_PEDIDOS &&
-                    data.autorizacion === "APROBADA" &&
-                    data.estado !== "GENERADO"
-                ) {
-                    return `
-                        <input
-                            type="checkbox"
-                            class="form-check-input chkPedido"
-                            value="${data.id}">
                     `;
                 }
 
