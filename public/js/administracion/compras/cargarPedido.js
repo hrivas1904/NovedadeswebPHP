@@ -371,7 +371,28 @@ function renderAdjuntosList() {
     });
 }
 
+// Evita el doble envío: mientras se registra un pedido, el botón queda bloqueado
+let enviandoPedido = false;
+const HTML_BTN_ENVIAR_PEDIDO =
+    '<i class="fa-solid fa-paper-plane me-1"></i> Enviar pedido';
+
+function bloquearEnvioPedido(bloquear) {
+    enviandoPedido = bloquear;
+
+    $("#btnEnviarPedido")
+        .prop("disabled", bloquear)
+        .html(
+            bloquear
+                ? '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Enviando…'
+                : HTML_BTN_ENVIAR_PEDIDO,
+        );
+}
+
 function enviarPedido(desdeModal = false) {
+    if (enviandoPedido) {
+        return;
+    }
+
     const lineas = leerLineas();
 
     if (lineas.length === 0) {
@@ -423,6 +444,9 @@ function enviarPedido(desdeModal = false) {
         }
     }
 
+    //es mercado libre
+    const mercadoLibre = $("#fMercadoLibre").val();
+
     const formData = new FormData();
 
     formData.append("fecha", $("#fFecha").val());
@@ -432,6 +456,7 @@ function enviarPedido(desdeModal = false) {
     formData.append("proveedor_id", proveedor || "");
     formData.append("moneda", moneda);
     formData.append("descripcion", $("#fDescripcion").val());
+    formData.append("mercadoLibre", $("#fMercadoLibre").val());
 
     // Agregar cotización solamente cuando la moneda sea USD
     if (moneda === "USD") {
@@ -458,6 +483,8 @@ function enviarPedido(desdeModal = false) {
         formData.append(`adjuntos[${i}]`, file);
     });
 
+    bloquearEnvioPedido(true);
+
     $.ajax({
         url: "/administracion/compras/guardar",
         type: "POST",
@@ -481,6 +508,9 @@ function enviarPedido(desdeModal = false) {
                 if (desdeModal) {
                     $("#modalCargaPedido").modal("hide");
 
+                    // El modal se reutiliza: el botón vuelve a quedar disponible
+                    bloquearEnvioPedido(false);
+
                     $("#tablaPedidosCompras")
                         .DataTable()
                         .ajax.reload(null, false);
@@ -492,6 +522,8 @@ function enviarPedido(desdeModal = false) {
 
         error: function (xhr) {
             console.error(xhr.responseText);
+
+            bloquearEnvioPedido(false);
 
             const errores = xhr.responseJSON?.errors;
 

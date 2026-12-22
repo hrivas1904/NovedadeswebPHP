@@ -120,6 +120,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('compras-ver-todos', fn(User $user): bool => $habilitado($user, 'compras_ver_todos')
             || ($user->estado === 'ACTIVO' && $user->rol === 'Administrador/a'));
 
+        // Administrador/a y los usuarios de la lista eliminan pedidos no autorizados de cualquiera;
+        // el resto, solo los propios (lo controla ComprasController::eliminarPedido)
+        Gate::define('compras-eliminar-pedidos', fn(User $user): bool => $habilitado($user, 'compras_eliminar_pedidos')
+            || ($user->estado === 'ACTIVO' && $user->rol === 'Administrador/a'));
+
         Gate::define('compras-operar', fn(User $user): bool => $user->username !== 'acontable'
             && Gate::forUser($user)->allows('compras'));
 

@@ -20,6 +20,9 @@ return [
 
     'test_address' => env('MAIL_TEST_ADDRESS'),
 
+    // Quien hace las compras por Mercado Libre: recibe el aviso de los pedidos aprobados con mercadoLibre = 1
+    'compras_mercado_libre' => env('MAIL_COMPRAS_MERCADO_LIBRE', 'secretaria@hp3c.com.ar'),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

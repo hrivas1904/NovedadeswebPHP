@@ -32,7 +32,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/compras/exportar-excel', [ComprasController::class, 'exportarExcel'])->name('compras.exportarExcel')->middleware('can:compras-exportar');
         Route::post('/compras/aprobar', [ComprasController::class, 'aprobarPedido'])->middleware('can:compras-autorizar');
         Route::post('/compras/rechazar', [ComprasController::class, 'rechazarPedido'])->middleware('can:compras-autorizar');
-        Route::post('/compras/eliminar', [ComprasController::class, 'eliminarPedido']);
+        Route::post('/compras/eliminar', [ComprasController::class, 'eliminarPedido'])->middleware('can:compras-operar');
         Route::get('/compras/ver/{id}', [ComprasController::class, 'verDetallePedido']);
         Route::get('/compras/{id}/adjuntos/{tipo?}', [ComprasController::class, 'listarAdjuntos'])->name('compras.adjuntos.listar');
         Route::post('/compras/{id}/orden-compra', [ComprasController::class, 'subirOrdenCompra'])->name('compras.ordenCompra.subir')->middleware('can:compras-orden');

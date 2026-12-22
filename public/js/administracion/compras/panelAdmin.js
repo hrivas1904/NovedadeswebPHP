@@ -37,12 +37,10 @@ function renderizarColumnasPedidos(columnas) {
                 const rechazado = row.autorizacion === "RECHAZADA";
 
                 if (eliminado || rechazado) {
-                    // CONSERVAR EL ORDENAMIENTO POR FECHA
-                    if (
-                        columna.data === "fecha" &&
-                        (type === "sort" || type === "type")
-                    ) {
-                        return data;
+                    // CONSERVAR EL ORDENAMIENTO: el ID, la fecha y el resto de las
+                    // columnas ordenan por su valor real aunque no se muestre
+                    if (type === "sort" || type === "type") {
+                        return data ?? "";
                     }
 
                     // MOSTRAR ID Y MOTIVO DEL PEDIDO
@@ -305,10 +303,11 @@ $("#tablaPedidosCompras").DataTable({
                     }
                 }
 
-                // ELIMINAR PEDIDO
-                // ELIMINAR PEDIDO: solo el que lo pidió, mientras no esté aprobado
+                // ELIMINAR PEDIDO: mientras no esté autorizado.
+                // Administradores y jefas (PUEDE_ELIMINAR_PEDIDOS) eliminan cualquiera; el resto, solo los propios
                 if (
-                    Number(data.solicitante_id) === Number(USER_ID) &&
+                    (PUEDE_ELIMINAR_PEDIDOS ||
+                        Number(data.solicitante_id) === Number(USER_ID)) &&
                     (data.autorizacion === "PENDIENTE" ||
                         data.autorizacion === "REQUIERE AUTORIZACIÓN GERENTE")
                 ) {
@@ -813,6 +812,7 @@ function verPedido(id) {
             $("#auditorPedido").val(c.auditor);
             $("#verMotivoRechazo").val(c.motivoRechazo ?? "");
             $("#verMoneda").val(c.moneda);
+            $("#inputMercadoLibreDet").val(c.mercadoLibre ?? "");
 
             let tbody = $("#detalleProductosBody");
             tbody.empty();

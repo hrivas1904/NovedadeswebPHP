@@ -320,7 +320,14 @@
                         </select>
                     </div>
 
-                    <div class="col-md-4 col-4">
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">
+                            Mercado Libre
+                        </label>
+                        <input id="inputMercadoLibreDet" class="form-control" readonly>
+                    </div>
+
+                    <div class="col-md-2 col-4">
                         <label class="form-label fw-bold">Autorización</label>
                         <input class="form-control" id="verAutorizacion" readonly>
                     </div>
@@ -610,6 +617,17 @@
                                     id="inputFechaCotizacion"
                                     name="fecha_cotizacion">
                             </div>
+
+                            <div class="col-12 col-md-6 col-lg-2">
+                                <label class="form-label fw-semibold">
+                                    Mercado Libre
+                                </label>
+
+                                <select id="fMercadoLibre" class="form-select">
+                                    <option value="1">SI</option>
+                                    <option value="0" selected>NO</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -854,6 +872,7 @@
 $userId = Auth::id();
 $puedeAutorizarPedidos = Gate::allows('compras-autorizar');
 $puedeAprobarGerencia = Gate::allows('compras-gerencia');
+$puedeEliminarPedidos = Gate::allows('compras-eliminar-pedidos');
 @endphp
 
 @push('scripts')
@@ -861,6 +880,7 @@ $puedeAprobarGerencia = Gate::allows('compras-gerencia');
     const USER_ID = @js($userId);
     const PUEDE_AUTORIZAR_PEDIDOS = @js($puedeAutorizarPedidos);
     const PUEDE_APROBAR_GERENCIA = @js($puedeAprobarGerencia);
+    const PUEDE_ELIMINAR_PEDIDOS = @js($puedeEliminarPedidos);
 </script>
 
 <script src="{{ asset('js/administracion/compras/cargarPedido.js') }}"></script>

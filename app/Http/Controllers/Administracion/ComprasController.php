@@ -104,7 +104,7 @@ class ComprasController extends Controller
 
             // REGISTRAR CABECERA
             $pedido = DB::select(
-                "CALL SP_GUARDAR_PEDIDO_COMPRA(?,?,?,?,?,?,?,?,?)",
+                "CALL SP_GUARDAR_PEDIDO_COMPRA(?,?,?,?,?,?,?,?,?,?)",
                 [
                     $request->fecha,
                     strtoupper($request->prioridad),
@@ -114,7 +114,8 @@ class ComprasController extends Controller
                     $request->moneda,
                     $request->descripcion,
                     $cotizacion,
-                    $fechaCotizacion
+                    $fechaCotizacion,
+                    $request->mercadoLibre,
                 ]
             );
 
@@ -498,6 +499,57 @@ class ComprasController extends Controller
 
         return response()->json([
             "success" => true
+        ]);
+    }
+
+    public function eliminarPedido(Request $request)
+    {
+        $request->validate([
+            'id' => ['required', 'integer'],
+            'motivoEliminacion' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $pedido = DB::table('pedidos_compras')
+            ->select('id', 'solicitante_id', 'autorizacion', 'deleted_at')
+            ->where('id', $request->id)
+            ->first();
+
+        if (!$pedido || $pedido->deleted_at) {
+            return response()->json([
+                'success' => false,
+                'mensaje' => 'El pedido no existe o ya fue eliminado.'
+            ], 404);
+        }
+
+        if (!in_array($pedido->autorizacion, ['PENDIENTE', 'REQUIERE AUTORIZACIÓN GERENTE'], true)) {
+            return response()->json([
+                'success' => false,
+                'mensaje' => 'Solo se pueden eliminar pedidos que todavía no fueron autorizados.'
+            ], 422);
+        }
+
+        // Administradores y jefas eliminan cualquiera; el resto, solo los propios
+        $esPropio = (int) $pedido->solicitante_id === (int) Auth::id();
+
+        if (!$esPropio && Gate::denies('compras-eliminar-pedidos')) {
+            return response()->json([
+                'success' => false,
+                'mensaje' => 'Solo podés eliminar tus propios pedidos.'
+            ], 403);
+        }
+
+        DB::statement(
+            "CALL SP_ELIMINAR_PEDIDO_COMPRA(?,?,?)",
+            [
+                Auth::id(),
+                $request->id,
+                trim($request->motivoEliminacion)
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'mensaje' => 'Pedido eliminado correctamente.'
         ]);
     }
 

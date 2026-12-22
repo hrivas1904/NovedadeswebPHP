@@ -53,6 +53,8 @@ class NotificacionPedidoCompraService
                         'Tu pedido de compra ha sido aprobado automáticamente por el sistema.'
                     );
 
+                    self::notificarMercadoLibre($pedido, 'PEDIDO_AUTOAPROBADO_ML');
+
                     break;
 
                 case 'REQUIERE AUTORIZACIÓN GERENTE':
@@ -95,6 +97,8 @@ class NotificacionPedidoCompraService
                         'Tu pedido de compra fue aprobado',
                         'Tu pedido de compra ha sido aprobado por Administración.'
                     );
+
+                    self::notificarMercadoLibre($pedido, 'PEDIDO_APROBADO_ADMINISTRACION_ML');
 
                     break;
 
@@ -141,6 +145,8 @@ class NotificacionPedidoCompraService
                 'Tu pedido fue aprobado por Gerencia',
                 'Gerencia ha aprobado tu pedido de compra.'
             );
+
+            self::notificarMercadoLibre($pedido, 'PEDIDO_APROBADO_GERENCIA_ML');
         } catch (Throwable $e) {
 
             self::registrarError(
@@ -235,6 +241,46 @@ class NotificacionPedidoCompraService
 
     /*
     |--------------------------------------------------------------------------
+    | COMPRA POR MERCADO LIBRE
+    |--------------------------------------------------------------------------
+    | Un pedido aprobado con mercadoLibre = 1 también se avisa a quien hace
+    | las compras por ML (config mail.compras_mercado_libre).
+    */
+
+    private static function notificarMercadoLibre(object $pedido, string $evento): void
+    {
+        if ((int) $pedido->mercadoLibre !== 1) {
+            return;
+        }
+
+        $destinatario = config('mail.compras_mercado_libre');
+
+        if (!filter_var($destinatario, FILTER_VALIDATE_EMAIL)) {
+
+            Log::warning(
+                'Sin correo válido para compras por Mercado Libre',
+                [
+                    'modulo' => self::MODULO,
+                    'evento' => $evento,
+                    'pedido_id' => $pedido->id
+                ]
+            );
+
+            return;
+        }
+
+        self::enviarCorreo(
+            $pedido,
+            $destinatario,
+            $evento,
+            'Pedido aprobado para comprar por Mercado Libre',
+            'Pedido aprobado para comprar por Mercado Libre',
+            'Se aprobó un pedido de compra que se gestiona por Mercado Libre.'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | OBTENER INFORMACIÓN DEL PEDIDO
     |--------------------------------------------------------------------------
     */
@@ -258,6 +304,7 @@ class NotificacionPedidoCompraService
                 'pc.autorizacion_gerente',
                 'pc.requiere_aprobacion_gerente',
                 'pc.motivoRechazo',
+                'pc.mercadoLibre',
                 'u.name as solicitante_nombre',
                 'u.surname as solicitante_apellido'
             )
@@ -346,6 +393,43 @@ class NotificacionPedidoCompraService
                 return;
             }
 
+            self::enviarCorreo(
+                $pedido,
+                $usuario->email,
+                $evento,
+                $asunto,
+                $titulo,
+                $mensaje,
+                $datosAdicionales
+            );
+        } catch (Throwable $e) {
+
+            self::registrarError(
+                $pedido->id,
+                $evento,
+                $e
+            );
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ENVIAR EL CORREO A UNA DIRECCIÓN
+    |--------------------------------------------------------------------------
+    */
+
+    private static function enviarCorreo(
+        object $pedido,
+        string $destinatario,
+        string $evento,
+        string $asunto,
+        string $titulo,
+        string $mensaje,
+        array $datosAdicionales = []
+    ): void {
+
+        try {
+
             // CONSTRUIR INFORMACIÓN DEL CORREO
             $datos = array_merge(
                 self::obtenerDatosCorreo($pedido),
@@ -357,7 +441,7 @@ class NotificacionPedidoCompraService
                 'modulo' => self::MODULO,
                 'evento' => $evento,
                 'referencia_id' => $pedido->id,
-                'destinatario' => $usuario->email,
+                'destinatario' => $destinatario,
 
                 'asunto' => "HP3C - {$asunto} #{$pedido->id}",
 
@@ -379,7 +463,7 @@ class NotificacionPedidoCompraService
                     'No se pudo enviar la notificación de compra',
                     [
                         'pedido_id' => $pedido->id,
-                        'usuario_id' => $usuarioId,
+                        'destinatario' => $destinatario,
                         'evento' => $evento,
                         'resultado' => $resultado
                     ]
@@ -430,7 +514,9 @@ class NotificacionPedidoCompraService
 
             'Importe total' => self::formatearImporte($pedido),
 
-            'Estado' => $pedido->autorizacion
+            'Estado' => $pedido->autorizacion,
+
+            'Compra por Mercado Libre' => (int) $pedido->mercadoLibre === 1 ? 'Sí' : 'No'
         ];
     }
 
