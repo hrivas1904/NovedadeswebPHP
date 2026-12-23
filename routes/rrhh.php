@@ -507,7 +507,9 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('descriptivos')->name('descriptivos.')->group(function () {
         Route::get('/index', [DescriptivosController::class, 'index'])->name('index');
         Route::get('/miDescriptivo', [DescriptivosController::class, 'miDescriptivo'])->name('miDescriptivo');
-        Route::get('/estadisticas', [DescriptivosController::class, 'estadisticas'])->name('estadisticas');
+        Route::get('/estadisticas', [DescriptivosController::class, 'estadisticas'])->name('estadisticas')->middleware('can:gestionar-personal');
+        Route::get('/estadisticas/listar', [DescriptivosController::class, 'listarTablero'])->name('tablero.listar')->middleware('can:gestionar-personal');
+        Route::post('/estadisticas/exportar', [DescriptivosController::class, 'exportarTablero'])->name('tablero.exportar')->middleware('can:gestionar-personal');
         Route::get('/obtenerDescriptivos', [DescriptivosController::class, 'obtenerDescriptivos']);
         Route::get('/verDetalleDescriptivo', [DescriptivosController::class, 'verDetalleDescriptivo']);
         Route::post('/altaDescriptivo', [DescriptivosController::class, 'altaDescriptivo'])->middleware('can:administrar');

@@ -113,6 +113,13 @@ body[data-theme="dark"] .desc-est .btn-outline-secondary {
     border-color: #7cc4ef;
 }
 
+/* resumen de filas que agrega DataTables */
+.desc-est .dt-info {
+    padding: 0.5rem 0.5rem 0;
+    font-size: 0.85rem;
+    color: var(--dash-suave);
+}
+
 /* config/edd.php usa bg-orange para "Pendiente de firma" */
 .desc-est .badge.bg-orange {
     background-color: #c2570c;

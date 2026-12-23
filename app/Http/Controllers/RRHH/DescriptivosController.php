@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Database\QueryException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -30,6 +32,91 @@ class DescriptivosController extends Controller
     public function estadisticas()
     {
         return view('descriptivos.estadisticas');
+    }
+
+    /** Tablero: una fila por puesto vigente (el SP limita al área del usuario si no es Administrador/a) */
+    public function listarTablero(Request $request)
+    {
+        $request->validate(['periodo' => 'nullable|integer|between:2024,2100']);
+
+        try {
+            $filas = DB::select('CALL SP_DESCRIPTIVOS_TABLERO(?, ?)', [auth()->id(), $request->periodo]);
+        } catch (QueryException $e) {
+            Log::error('Tablero de descriptivos', ['user' => auth()->id(), 'error' => $e->getMessage()]);
+            return response()->json(['message' => 'No se pudo cargar el tablero.'], 500);
+        }
+
+        return response()->json(['data' => $filas]);
+    }
+
+    /** Excel con las filas que se ven en pantalla: el JS manda "tramo-puesto" en el orden de la tabla */
+    public function exportarTablero(Request $request)
+    {
+        $request->validate([
+            'periodo' => 'required|integer|between:2024,2100',
+            'filas'   => ['required', 'string', 'regex:/^\d+-\d+(,\d+-\d+)*$/'],
+        ]);
+
+        // se vuelve a consultar el SP: del navegador solo se toman qué filas y en qué orden
+        $porClave = collect(DB::select('CALL SP_DESCRIPTIVOS_TABLERO(?, ?)', [auth()->id(), $request->periodo]))
+            ->keyBy(fn($f) => $f->id_tramo . '-' . ($f->id_puesto_tramo ?? 0));
+
+        $filas = collect(explode(',', $request->filas))
+            ->map(fn($clave) => $porClave->get($clave))
+            ->filter()
+            ->values();
+
+        $fecha      = fn($v) => $v ? Carbon::parse($v)->format('d/m/Y') : '';
+        $firmas     = ['FIRMADO' => 'Firmado', 'PENDIENTE' => 'Sin firmar'];
+        $estadosDoc = ['PUBLICADO' => 'Publicado', 'VALIDADO' => 'Validado, sin publicar', 'BORRADOR' => 'En borrador'];
+
+        $datos = $filas->map(function ($f) use ($fecha, $firmas, $estadosDoc) {
+            $conPuesto = $f->situacion !== 'SIN_PUESTO';
+
+            return [
+                $f->legajo,
+                $f->colaborador,
+                $f->area,
+                $f->servicio,
+                $f->puesto ?? 'Sin puesto asignado',
+                $conPuesto ? ($estadosDoc[$f->descriptivo_estado] ?? 'Sin descriptivo') : '',
+                $f->version,
+                $firmas[$f->situacion] ?? '',
+                $fecha($f->fecha_firma),
+                $f->edd_estado ? config("edd.estados.{$f->edd_estado}.label", $f->edd_estado) : ($conPuesto ? 'Sin generar' : ''),
+                $f->evaluador ?? ($f->id_edd ? 'A definir' : ''),
+                $f->evaluacion_final !== null ? (float) $f->evaluacion_final : null,
+            ];
+        })->all();
+
+        $libro = new Spreadsheet();
+        $hoja  = $libro->getActiveSheet();
+        $hoja->setTitle('Descriptivos y EDD');
+
+        $hoja->fromArray([
+            'Legajo', 'Colaborador', 'Área', 'Servicio', 'Puesto', 'Descriptivo', 'Versión',
+            'Firma', 'Fecha de firma', "EDD {$request->periodo}", 'Evaluador', 'Evaluación final',
+        ], null, 'A1');
+
+        if ($datos) {
+            $hoja->fromArray($datos, null, 'A2', true);
+        }
+
+        $ultima = count($datos) + 1;
+        $hoja->getStyle('A1:L1')->getFont()->setBold(true);
+        $hoja->getStyle('A1:L1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFE9ECEF');
+        $hoja->getStyle("L2:L{$ultima}")->getNumberFormat()->setFormatCode('0.00');
+        $hoja->setAutoFilter("A1:L{$ultima}");
+        $hoja->freezePane('A2');
+        foreach (range('A', 'L') as $col) {
+            $hoja->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        return response()->streamDownload(function () use ($libro) {
+            (new Xlsx($libro))->save('php://output');
+        }, 'tablero_descriptivos_' . now()->format('Ymd_Hi') . '.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     public function obtenerDescriptivos(Request $request)
