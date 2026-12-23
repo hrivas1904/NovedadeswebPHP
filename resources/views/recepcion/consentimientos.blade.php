@@ -3,8 +3,25 @@
 @section('title', 'Consentimientos')
 
 @section('content')
-<div class="container-fluid d-flex flex-column gap-3">
-    <h3 class="tituloVista mb-0">CONSENTIMIENTOS INFORMADOS</h3>
+<nav aria-label="breadcrumb" class="hp3c-breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">
+            <a href="{{ url('/') }}">
+                <i class="fa-solid fa-house me-1"></i>
+                Inicio
+            </a>
+        </li>
+        <li class="breadcrumb-item">
+            Recepción
+        </li>
+        <li class="breadcrumb-item">
+            Consentimientos
+        </li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-column gap-3">
+    <h3 class="tituloVista mb-0">Consentimientos informados</h3>
 
     <div class="d-flex flex-wrap gap-3 justify-content-between align-items-end">
         <div class="d-flex flex-wrap gap-3 align-items-end">
