@@ -15,6 +15,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use Illuminate\Support\Facades\Log;
 
 class ZktecoController extends Controller
 {
@@ -49,6 +50,7 @@ class ZktecoController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Error consultando marcaciones.',
+                'detalle' => $e->getMessage(),
                 'data' => []
             ], 500);
         }
@@ -409,6 +411,18 @@ class ZktecoController extends Controller
                 '=',
                 'zm.user_id'
             )
+            ->leftJoin(
+                'vinculosxpersonal as vx',
+                'vx.legajo',
+                '=',
+                'zm.user_id'
+            )
+            ->leftJoin(
+                'personal as p',
+                'p.id',
+                '=',
+                'vx.id_personal'
+            )
             ->select([
                 'zm.id',
                 'zm.uid',
@@ -417,28 +431,52 @@ class ZktecoController extends Controller
                 'zm.dispositivo_id',
                 'zd.nombre as dispositivo',
                 'zd.tipo_entidad',
-                'm.nombre as medico'
+
+                DB::raw("
+                CASE
+                    WHEN zd.tipo_entidad = 'MEDICO'
+                        THEN m.nombre
+
+                    WHEN zd.tipo_entidad = 'COLABORADOR'
+                        THEN CONCAT_WS(
+                            ' ',
+                            p.apellido,
+                            p.nombre
+                        )
+
+                    ELSE NULL
+                END AS medico
+            ")
             ]);
 
-        // FILTRO TIPO ENTIDAD
+
+        /*
+    |--------------------------------------------------------------------------
+    | FILTRO TIPO ENTIDAD
+    |--------------------------------------------------------------------------
+    */
+
         if ($request->filled('tipo_entidad')) {
+
             $query->where(
                 'zd.tipo_entidad',
                 $request->tipo_entidad
             );
         }
 
+
         /*
-     * Recuperamos marcaciones adicionales para poder
-     * identificar jornadas que cruzan la medianoche.
-     *
-     * IMPORTANTE:
-     * El rango ampliado permite recuperar marcaciones
-     * cercanas a los límites del reporte, pero no
-     * garantiza resolver marcaciones faltantes.
-     */
+    |--------------------------------------------------------------------------
+    | RANGO AMPLIADO
+    |--------------------------------------------------------------------------
+    |
+    | Recuperamos marcaciones adicionales para poder
+    | identificar jornadas que cruzan la medianoche.
+    |
+    */
 
         if ($request->filled('desde')) {
+
             $query->where(
                 'zm.record_time',
                 '>=',
@@ -448,7 +486,9 @@ class ZktecoController extends Controller
             );
         }
 
+
         if ($request->filled('hasta')) {
+
             $query->where(
                 'zm.record_time',
                 '<',
@@ -459,30 +499,57 @@ class ZktecoController extends Controller
             );
         }
 
+
         $marcaciones = $query
+            ->orderBy('zm.dispositivo_id')
             ->orderBy('zm.user_id')
             ->orderBy('zm.record_time')
             ->orderBy('zm.id')
             ->get();
 
+
         $reporte = collect();
 
-        // Agrupar por médico
+
+        /*
+    |--------------------------------------------------------------------------
+    | AGRUPAR POR DISPOSITIVO + USUARIO
+    |--------------------------------------------------------------------------
+    |
+    | IMPORTANTE:
+    |
+    | Un médico podría tener user_id 25 y un colaborador
+    | también podría tener legajo 25.
+    |
+    | No debemos mezclarlos.
+    |
+    */
+
         $grupos = $marcaciones->groupBy(
-            fn($item) => (string) $item->user_id
+            fn($item) =>
+            $item->dispositivo_id . '|' . $item->user_id
         );
+
 
         foreach ($grupos as $grupo) {
 
             $marcacionesValidas = collect();
+
             $ultimaMarcacion = null;
 
-            // Eliminar duplicados cercanos
+
+            /*
+        |--------------------------------------------------------------------------
+        | ELIMINAR DUPLICADOS CERCANOS
+        |--------------------------------------------------------------------------
+        */
+
             foreach ($grupo as $marcacion) {
 
                 $fechaActual = Carbon::parse(
                     $marcacion->record_time
                 );
+
 
                 if ($ultimaMarcacion !== null) {
 
@@ -490,39 +557,59 @@ class ZktecoController extends Controller
                         $ultimaMarcacion->record_time
                     )->diffInSeconds($fechaActual);
 
+
                     if ($diferencia < $minutosDuplicado * 60) {
                         continue;
                     }
                 }
 
+
                 $marcacionesValidas->push($marcacion);
+
                 $ultimaMarcacion = $marcacion;
             }
 
+
             $pendiente = null;
+
+
+            /*
+        |--------------------------------------------------------------------------
+        | CONSTRUIR ENTRADA / SALIDA
+        |--------------------------------------------------------------------------
+        */
 
             foreach ($marcacionesValidas as $marcacion) {
 
                 if ($pendiente === null) {
+
                     $pendiente = $marcacion;
+
                     continue;
                 }
+
 
                 $entrada = Carbon::parse(
                     $pendiente->record_time
                 );
 
+
                 $salida = Carbon::parse(
                     $marcacion->record_time
                 );
+
 
                 $minutos = (int) $entrada->diffInMinutes(
                     $salida
                 );
 
+
                 $estado = 'COMPLETA';
+
                 $tiempoTrabajado = null;
+
                 $fechaSalida = null;
+
 
                 if ($minutos <= $maxHoras * 60) {
 
@@ -532,26 +619,32 @@ class ZktecoController extends Controller
                         $minutos % 60
                     );
 
+
                     $fechaSalida = $salida->format(
                         'Y-m-d H:i:s'
                     );
+
 
                     $pendiente = null;
                 } else {
 
                     $estado = 'REVISAR';
-
-                    /*
-                 * No podemos determinar automáticamente
-                 * la correspondencia entre estas dos
-                 * marcaciones.
-                 */
                 }
 
+
                 $reporte->push([
+
+                    /*
+                 * De momento conservamos estos nombres
+                 * para no modificar el frontend.
+                 */
                     'id_medico' => $marcacion->user_id,
+
                     'medico' => $marcacion->medico
                         ?? 'Sin identificar',
+
+                    'tipo_entidad' =>
+                    $marcacion->tipo_entidad,
 
                     'entrada' => $entrada->format(
                         'Y-m-d H:i:s'
@@ -564,47 +657,74 @@ class ZktecoController extends Controller
                         ? $minutos
                         : null,
 
-                    'tiempo_trabajado' => $tiempoTrabajado,
+                    'tiempo_trabajado' =>
+                    $tiempoTrabajado,
 
                     'estado' => $estado,
 
-                    'dispositivo' => $pendiente->dispositivo
+                    'dispositivo' =>
+                    $pendiente->dispositivo
                         ?? $marcacion->dispositivo
                 ]);
 
+
                 if ($estado === 'REVISAR') {
+
                     $pendiente = $marcacion;
                 }
             }
 
-            // Marcación sin pareja
+
+            /*
+        |--------------------------------------------------------------------------
+        | MARCACIÓN SIN PAREJA
+        |--------------------------------------------------------------------------
+        */
+
             if ($pendiente !== null) {
 
                 $reporte->push([
-                    'id_medico' => $pendiente->user_id,
-                    'medico' => $pendiente->medico
+
+                    'id_medico' =>
+                    $pendiente->user_id,
+
+                    'medico' =>
+                    $pendiente->medico
                         ?? 'Sin identificar',
 
-                    'entrada' => $pendiente->record_time,
+                    'tipo_entidad' =>
+                    $pendiente->tipo_entidad,
+
+                    'entrada' =>
+                    $pendiente->record_time,
+
                     'salida' => null,
+
                     'minutos_trabajados' => null,
+
                     'tiempo_trabajado' => null,
+
                     'estado' => 'INCOMPLETA',
-                    'dispositivo' => $pendiente->dispositivo
+
+                    'dispositivo' =>
+                    $pendiente->dispositivo
                 ]);
             }
         }
 
+
         /*
-     * Filtramos por fecha de entrada una vez
-     * reconstruidas las jornadas.
-     */
+    |--------------------------------------------------------------------------
+    | FILTRO FINAL POR FECHA DE ENTRADA
+    |--------------------------------------------------------------------------
+    */
 
         if ($request->filled('desde')) {
 
             $desde = Carbon::parse(
                 $request->desde
             )->startOfDay();
+
 
             $reporte = $reporte->filter(
                 fn($item) =>
@@ -613,11 +733,13 @@ class ZktecoController extends Controller
             );
         }
 
+
         if ($request->filled('hasta')) {
 
             $hasta = Carbon::parse(
                 $request->hasta
             )->endOfDay();
+
 
             $reporte = $reporte->filter(
                 fn($item) =>
@@ -625,6 +747,7 @@ class ZktecoController extends Controller
                     ->lessThanOrEqualTo($hasta)
             );
         }
+
 
         return $reporte
             ->sortByDesc('entrada')

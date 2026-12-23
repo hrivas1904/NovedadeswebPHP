@@ -1,0 +1,119 @@
+/* =====================================================================
+   Estadísticas de descriptivos (RRHH)
+   Complementa los componentes .dash de dashboard.css.
+   Todo con alcance .desc-est para no afectar otras vistas.
+   ===================================================================== */
+
+/* ---------- Cards que filtran la tabla ---------- */
+.desc-est .desc-kpi {
+    width: 100%;
+    text-align: left;
+    padding: 0.8rem 0.95rem;
+}
+
+.desc-est .desc-kpi:hover {
+    border-color: var(--dash-celeste);
+}
+
+.desc-est .desc-kpi.active {
+    border-color: var(--dash-azul);
+    box-shadow: inset 0 0 0 1px var(--dash-azul);
+}
+
+.desc-est .desc-kpi:focus-visible {
+    outline: 3px solid rgba(0, 137, 199, 0.4);
+    outline-offset: 2px;
+}
+
+.desc-est .desc-kpi .dash-kpi-cuerpo {
+    flex: 1;
+}
+
+.desc-est .desc-kpi .dash-kpi-label,
+.desc-est .desc-kpi .dash-kpi-valor,
+.desc-est .desc-kpi .dash-kpi-nota {
+    display: block;
+}
+
+.desc-est .dash-kpi-valor small {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--dash-suave);
+}
+
+.desc-est .dash-seccion {
+    margin-bottom: 0.5rem;
+}
+
+/* ---------- Barra de avance ---------- */
+.desc-est .desc-barra {
+    display: block;
+    height: 6px;
+    margin-top: 0.6rem;
+    border-radius: 3px;
+    background: var(--dash-borde);
+    overflow: hidden;
+}
+
+.desc-est .desc-barra > span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--dash-verde);
+}
+
+/* ---------- Tabla ---------- */
+.desc-est .desc-buscador {
+    width: 100%;
+    max-width: 360px;
+}
+
+.desc-est .desc-buscador .input-group-text {
+    background: var(--bg-input);
+    border-color: var(--border-color);
+}
+
+.desc-est .desc-ok,
+.desc-est .desc-pendiente,
+.desc-est .desc-falta {
+    font-weight: 500;
+}
+
+.desc-est .desc-ok        { color: #127a60; }
+.desc-est .desc-pendiente { color: #946200; }
+.desc-est .desc-falta     { color: #c03838; }
+
+body[data-theme="dark"] .desc-est .desc-ok        { color: #4fd1ae; }
+body[data-theme="dark"] .desc-est .desc-pendiente { color: #f0b84a; }
+body[data-theme="dark"] .desc-est .desc-falta     { color: #f08080; }
+
+body[data-theme="dark"] .desc-est .table {
+    --bs-table-color: var(--dash-texto);
+    --bs-table-striped-color: var(--dash-texto);
+    --bs-table-hover-color: var(--dash-texto);
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.03);
+    --bs-table-hover-bg: rgba(255, 255, 255, 0.06);
+    border-color: var(--dash-borde);
+}
+
+body[data-theme="dark"] .desc-est .table thead th {
+    background: #0f172a;
+    color: var(--dash-texto);
+    border-color: var(--dash-borde);
+}
+
+body[data-theme="dark"] .desc-est .text-muted {
+    color: var(--dash-suave) !important;
+}
+
+body[data-theme="dark"] .desc-est .btn-outline-secondary {
+    color: #7cc4ef;
+    border-color: #7cc4ef;
+}
+
+/* config/edd.php usa bg-orange para "Pendiente de firma" */
+.desc-est .badge.bg-orange {
+    background-color: #c2570c;
+}

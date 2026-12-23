@@ -758,7 +758,6 @@ class PersonalController extends Controller
         try {
             $request->validate([
                 'legajo' => 'required|integer',
-                'numero_cuenta' => 'required|string|max:300',
                 'cbu' => 'required|digits:22',
                 'banco' => 'required|string|max:100'
             ]);

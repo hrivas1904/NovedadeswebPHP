@@ -12,7 +12,7 @@ $partesNombre = preg_split('/\s+/', trim(Auth::user()->name ?? ''));
 $iniciales = mb_strtoupper(mb_substr($partesNombre[0] ?? '', 0, 1) . mb_substr($partesNombre[1] ?? '', 0, 1));
 
 $rutasColaboradores = ['rrhh.miLegajo', 'rrhh.descriptivos.miDescriptivo', 'rrhh.edd.misEvaluaciones', 'rrhh.nominaPersonal',
-'rrhh.descriptivos.index', 'rrhh.edd.index', 'rrhh.calendarioServicios', 'rrhh.cronogramaTrabajo', 'rrhh.zkteco',
+'rrhh.descriptivos.index', 'rrhh.descriptivos.estadisticas', 'rrhh.edd.index', 'rrhh.calendarioServicios', 'rrhh.cronogramaTrabajo', 'rrhh.zkteco',
 'rrhh.medicos', 'rrhh.monotributistas', 'rrhh.votaciones.verVotaciones'];
 $rutasNovedades = ['rrhh.novedades.misNovedades', 'rrhh.controlNovedades', 'rrhh.novedades.historico', 'rrhh.personal.solicitudes'];
 $rutasFinanzas = ['administracion.homeViewFinance', 'administracion.operacionDiaView', 'administracion.presupuestarView',
@@ -210,6 +210,7 @@ $rutasCompras = ['administracion.pedidosComprasView', 'administracion.panelAdmin
                         Auth::user()->rol === 'Coordinador/a')
                         <li><a class="submenu-link {{ $activo('rrhh.nominaPersonal') }}" href="{{ route('rrhh.nominaPersonal') }}">Colaboradores</a></li>
                         <li><a class="submenu-link {{ $activo('rrhh.descriptivos.index') }}" href="{{ route('rrhh.descriptivos.index') }}">Descriptivos</a></li>
+                        <li><a class="submenu-link {{ $activo('rrhh.descriptivos.estadisticas') }}" href="{{ route('rrhh.descriptivos.estadisticas') }}">Estadísticas descriptivos</a></li>
                         <li><a class="submenu-link {{ $activo('rrhh.edd.index') }}" href="{{ route('rrhh.edd.index') }}">Evaluaciones de desempeño</a></li>
                         @endif
                         @if (Auth::user()->rol === 'Coordinador/a L2' || Auth::user()->rol === 'Administrador/a')

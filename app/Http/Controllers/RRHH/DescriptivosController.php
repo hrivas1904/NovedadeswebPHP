@@ -27,6 +27,11 @@ class DescriptivosController extends Controller
         return view('personal.miDescriptivo');
     }
 
+    public function estadisticas()
+    {
+        return view('descriptivos.estadisticas');
+    }
+
     public function obtenerDescriptivos(Request $request)
     {
         $p_id_area = $request->p_id_area;
