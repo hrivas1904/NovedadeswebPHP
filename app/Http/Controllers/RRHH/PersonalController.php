@@ -2612,4 +2612,70 @@ class PersonalController extends Controller
             return $this->errorSp($e, 'quitarPuestoTramo', 'No se pudo quitar el puesto.');
         }
     }
+
+    public function previaBaja($id_vinculo)
+    {
+        if (auth()->user()->rol !== 'Administrador/a') {
+            return response()->json(['message' => 'No tenés permiso para registrar bajas.'], 403);
+        }
+
+        $previa = DB::select('CALL SP_PREVIA_BAJA_PERSONAL(?)', [$id_vinculo]);
+
+        if (empty($previa)) {
+            return response()->json(['message' => 'El vínculo no existe.'], 404);
+        }
+
+        return response()->json(['data' => $previa[0]]);
+    }
+
+    public function registrarBaja(Request $request)
+    {
+        $request->validate([
+            'id_vinculo'   => 'required|integer',
+            'fecha_egreso' => 'required|date_format:Y-m-d',
+            'motivo'       => 'required|string|max:50',
+            'observacion'  => 'nullable|string|max:1000',
+        ]);
+
+        return $this->ejecutarBaja('CALL SP_BAJA_PERSONAL(?, ?, ?, ?, ?, ?, ?)', [
+            $request->id_vinculo,
+            $request->fecha_egreso,
+            $request->motivo,
+            $request->observacion,
+            auth()->id(),
+            $request->ip(),
+            $request->userAgent(),
+        ], 'La baja se registró correctamente.');
+    }
+
+    public function anularBaja(Request $request)
+    {
+        $request->validate(['id_vinculo' => 'required|integer']);
+
+        return $this->ejecutarBaja('CALL SP_ANULAR_BAJA_PERSONAL(?, ?, ?, ?)', [
+            $request->id_vinculo,
+            auth()->id(),
+            $request->ip(),
+            $request->userAgent(),
+        ], 'La baja se anuló correctamente.');
+    }
+
+    private function ejecutarBaja(string $sql, array $parametros, string $mensaje)
+    {
+        try {
+            DB::transaction(function () use ($sql, $parametros) {
+                DB::statement($sql, $parametros);
+            });
+
+            return response()->json(['message' => $mensaje]);
+        } catch (QueryException $e) {
+            if (($e->errorInfo[0] ?? null) === '45000') {
+                return response()->json(['message' => $e->errorInfo[2]], 422);
+            }
+
+            Log::error('Baja de personal: ' . $e->getMessage());
+
+            return response()->json(['message' => 'No se pudo completar la operación.'], 500);
+        }
+    }
 }

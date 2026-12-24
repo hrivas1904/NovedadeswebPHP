@@ -220,6 +220,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/cambiarCondicionVinculo', [PersonalController::class, 'cambiarCondicionVinculo'])->name('cambiarCondicionVinculo')->middleware('can:administrar');
 
+    Route::get('personal/previaBaja/{id_vinculo}', [PersonalController::class, 'previaBaja'])->name('personal.previaBaja');
+    Route::post('personal/registrarBaja', [PersonalController::class, 'registrarBaja'])->name('personal.registrarBaja');
+    Route::post('personal/anularBaja', [PersonalController::class, 'anularBaja'])->name('personal.anularBaja');
+
     //RUTAS DE SP NOVEDADES
 
     Route::get('/novedades/lista', [NovedadesController::class, 'listarNovedades'])

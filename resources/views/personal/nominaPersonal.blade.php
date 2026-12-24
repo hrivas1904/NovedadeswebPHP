@@ -872,6 +872,10 @@
             </div>
 
             <div class="modal-footer">
+                @if(auth()->user()->rol === 'Administrador/a')
+                <button type="button" id="btnDarDeBaja" class="btn btn-outline-danger d-none">Dar de baja</button>
+                <button type="button" id="btnAnularBaja" class="btn btn-outline-secondary d-none">Anular baja</button>
+                @endif
                 <button type="button" class="btn btn-tertiary" id="btnGenerarConstancia">Generar constancia</button>
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
                 <button type="submit" class="btn btn-primary" id="btnGuardarLegajo">Guardar cambios</button>
@@ -1099,6 +1103,10 @@
             <div class="modal-body">
                 <form id="formBajaColaborador">
                     @csrf
+                    <input type="hidden" id="inputVinculoBaja">
+                    <p class="fw-bold mb-0" id="nombreBajaColab"></p>
+                    <p class="text-muted" id="puestosBajaColab"></p>
+                    <div class="alert alert-warning d-none" id="avisosBajaColab"></div>
                     <div class="row g-3">
                         <div class="col-12 col-md-3 col-xl-3">
                             <label class="form-label fw-bold">FECHA DE BAJA</label>
@@ -1131,14 +1139,11 @@
                                 <option value="Vencimiento del periodo de prueba">
                                     Vencimiento del periodo de prueba
                                 </option>
-                                <option
-                                    value="Incapacidad o inhabilidad del trabajador: Jubilación o incapacidad permanente">
+                                <option value="Incapacidad o inhabilidad del trabajador">
                                     Incapacidad o inhabilidad del trabajador: Jubilación o incapacidad permanente
                                 </option>
-                                <option
-                                    value="Fuerza mayor o falta de trabajo: Causas imprevisibles o económicas graves de la empresa">
-                                    Fuerza mayor o falta de trabajo: Causas imprevisibles o económicas graves de la
-                                    empresa
+                                <option value="Fuerza mayor o falta de trabajo">
+                                    Fuerza mayor o falta de trabajo: Causas imprevisibles o económicas graves de la empresa
                                 </option>
                                 <option value="Muerte">
                                     Muerte
@@ -1147,7 +1152,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label fw-bold">OBSERVACIONES</label>
-                            <input type="text" class="form-control" name="observacionesBaja">
+                            <input type="text" class="form-control" name="observacionesBaja" maxlength="1000">
                         </div>
                     </div>
                 </form>

@@ -457,6 +457,11 @@ function verLegajo(idPersonal) {
             if (res.data.tipo_vinculo === "DEPENDENCIA" && res.data.id_tramo) {
                 cargarPuestosLegajo();
             }
+
+            var deBaja = res.data.estado === "BAJA";
+            $("#btnDarDeBaja, #btnAnularBaja").data("id-vinculo", res.data.id_vinculo);
+            $("#btnDarDeBaja").toggleClass("d-none", deBaja || !res.data.id_vinculo);
+            $("#btnAnularBaja").toggleClass("d-none", !deBaja);
         },
         error: function (xhr) {
             const r = xhr.responseJSON || {};
@@ -1176,4 +1181,153 @@ $(document).on("click", "#btnExportExcelDep", function () {
         p_estado: getEstadosSeleccionado() || "",
     });
     window.location.href = "/rrhh/personal/exportarListaColab?" + params;
+});
+
+function errorBaja(xhr) {
+    Swal.fire(
+        "Error",
+        (xhr.responseJSON && xhr.responseJSON.message) ||
+            "No se pudo completar la operación.",
+        "error",
+    );
+}
+
+// abrir: trae los datos, cierra el legajo y muestra el modal de baja
+$(document).on("click", "#btnDarDeBaja", function () {
+    $.get("/rrhh/personal/previaBaja/" + $(this).data("id-vinculo"))
+        .done(function (resp) {
+            var d = resp.data;
+            var avisos = [];
+            var inputFecha = $("#fechaBajaColab")[0];
+
+            $("#formBajaColaborador")[0].reset();
+            $("#inputVinculoBaja").val(d.id_vinculo);
+            $("#inputLegajoBaja").val(d.legajo);
+            $("#nombreBajaColab").text(
+                d.colaborador + (d.legajo ? " · Legajo " + d.legajo : ""),
+            );
+            $("#puestosBajaColab").text(d.puestos || "");
+
+            // se rearma para limitar la fecha: desde el ingreso hasta hoy
+            if (inputFecha._flatpickr) inputFecha._flatpickr.destroy();
+            inputFecha.value = "";
+            flatpickr(inputFecha, {
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "d/m/Y",
+                minDate: d.fecha_ingreso,
+                maxDate: "today",
+            });
+
+            if (d.usuarios)
+                avisos.push(
+                    "Deshabilitá su usuario del sistema: " + d.usuarios + ".",
+                );
+            if (Number(d.edd_a_reasignar) > 0)
+                avisos.push(
+                    "Es evaluador en " +
+                        d.edd_a_reasignar +
+                        " EDD: asigná otro evaluador.",
+                );
+            if (Number(d.edd_propias_abiertas) > 0)
+                avisos.push(
+                    "Tiene " +
+                        d.edd_propias_abiertas +
+                        " EDD propias sin cerrar.",
+                );
+
+            $("#avisosBajaColab")
+                .empty()
+                .toggleClass("d-none", avisos.length === 0);
+            $.each(avisos, function (i, texto) {
+                $("<div>").text(texto).appendTo("#avisosBajaColab");
+            });
+
+            $("#modalVerLegajo")
+                .one("hidden.bs.modal", function () {
+                    $("#modalDarBajaColaborador").modal("show");
+                })
+                .modal("hide");
+        })
+        .fail(errorBaja);
+});
+
+$(document).on("submit", "#formBajaColaborador", function (e) {
+    e.preventDefault();
+
+    var datos = {
+        _token: $("#formBajaColaborador [name=_token]").val(),
+        id_vinculo: $("#inputVinculoBaja").val(),
+        fecha_egreso: $("#fechaBajaColab").val(),
+        motivo: $("#selectMotivoBajaColab").val(),
+        observacion: $("#formBajaColaborador [name=observacionesBaja]").val(),
+    };
+
+    if (!datos.fecha_egreso) {
+        Swal.fire("Falta la fecha", "Seleccioná la fecha de baja.", "warning");
+        return;
+    }
+
+    Swal.fire({
+        title: "¿Confirmás la baja?",
+        text: $("#nombreBajaColab").text(),
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Dar de baja",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor:"#1DAC8A",
+        cancelButtonColor:"#00558C"
+    }).then(function (r) {
+        if (!r.isConfirmed) return;
+        $("#btnBajaColaborador").prop("disabled", true);
+
+        $.post("/rrhh/personal/registrarBaja", datos)
+            .done(function (resp) {
+                $("#modalDarBajaColaborador").modal("hide");
+                $("#tb_personal").DataTable().ajax.reload(null, false);
+                Swal.fire({
+                    title:"Operación exitosa!",
+                    text: resp.message,
+                    icon: "success",
+                    timer: 1200,
+                    showConfirmButton: false,
+                })
+            })
+            .fail(errorBaja)
+            .always(function () {
+                $("#btnBajaColaborador").prop("disabled", false);
+            });
+    });
+});
+$(document).on("click", "#btnAnularBaja", function () {
+    var idVinculo = $(this).data("id-vinculo");
+
+    Swal.fire({
+        title: "¿Anular la baja?",
+        text: "Se reabren el vínculo, los puestos y las condiciones. Usalo solo si la baja se cargó por error.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Anular baja",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor:"#1DAC8A",
+        cancelButtonColor:"#00558C"
+    }).then(function (r) {
+        if (!r.isConfirmed) return;
+        $.post("/rrhh/personal/anularBaja", {
+            _token: $("#formBajaColaborador [name=_token]").val(),
+            id_vinculo: idVinculo,
+        })
+            .done(function (resp) {
+                $("#modalVerLegajo").modal("hide");
+                $("#tb_personal").DataTable().ajax.reload(null, false);
+                Swal.fire({
+                    title:"Operación exitosa!",
+                    text: resp.message,
+                    icon: "success",
+                    timer: 1200,
+                    showConfirmButton: false,
+                })
+            })
+            .fail(errorBaja);
+    });
 });

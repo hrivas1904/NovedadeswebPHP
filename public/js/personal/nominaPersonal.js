@@ -122,13 +122,6 @@ $(document).ready(function () {
                                         Registrar préstamo
                                     </button>
                                 </li>
-                                <li>
-                                    <button type="button" class="dropdown-item btn-DarBaja" ${attrs}>
-                                        <i class="fa-regular fa-trash-can me-2"
-                                           style="color: var(--color-accent-red)"></i>
-                                        Dar de baja
-                                    </button>
-                                </li>
                             `;
                         }
 
