@@ -7,7 +7,7 @@ const $$ = s => [...module.querySelectorAll(s)];
 const canEdit = module.dataset.canEdit === '1';
 const base = module.dataset.base;
 const catalogos = JSON.parse($('#org-catalogos')?.textContent || '{}');
-const VIEW_STATE_KEY = 'rrhh-organigrama-v1-' + module.dataset.user;
+const VIEW_STATE_KEY = 'rrhh-organigrama-v2-' + module.dataset.user;
 let data = JSON.parse($('#embedded-data').textContent);
 let saving = false;
 let selectedId=null;
@@ -25,8 +25,10 @@ function childrenOf(id){return data.edges.filter(e=>e.parentId===id).sort((a,b)=
 function relationLabel(rel){return rel==='support'?'Apoyo / asesoramiento':rel==='shared'?'Dependencia compartida':''}
 function sanitize(text=''){return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function personHtml(person, className=''){
-  const name=String(person??'').trim();
-  return name?`<span${className?` class="${className}"`:''}>${sanitize(name)}</span>`:'';
+  const names=String(person??'').split(' · ').map(n=>n.trim()).filter(Boolean);
+  if(!names.length)return '';
+  const shown=names.slice(0,2).join(' · ')+(names.length>2?` y ${names.length-2} más`:'');
+  return `<span${className?` class="${className}"`:''} title="${sanitize(names.join(' · '))}">${sanitize(shown)}</span>`;
 }
 function showToast(message,error=false){const t=$('#toast');t.textContent=message;t.classList.toggle('error',error);t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2400)}
 function updateCounts(){const total=data.nodes.length;$('#positionCount').textContent=total;$('#totalCount').textContent=total}
@@ -276,6 +278,7 @@ function expandAncestors(id,view=currentView,seen=new Set()){
 }
 function runSearch(){
   searchTerm=$('#chartSearch').value.trim();if(!searchTerm){renderActiveView();return}const lower=searchTerm.toLocaleLowerCase('es');const found=data.nodes.find(n=>(`${n.title} ${n.person||''}`).toLocaleLowerCase('es').includes(lower));if(!found){showToast('No se encontraron coincidencias',true);return}
+  if(currentView!=='vertical')zoomByView[currentView]=Math.max(.8,zoomByView[currentView]);
   expandAncestors(found.id);renderActiveView({preserveScroll:false});setTimeout(()=>centerOnNode(found.id),140);
 }
 

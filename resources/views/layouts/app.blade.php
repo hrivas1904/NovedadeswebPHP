@@ -8,11 +8,12 @@ $expandido = fn (...$rutas) => request()->routeIs(...$rutas) ? 'true' : 'false';
 $esContable = Auth::user()->username === 'acontable';
 
 // Iniciales del usuario para el avatar
-$partesNombre = preg_split('/\s+/', trim(Auth::user()->name ?? ''));
-$iniciales = mb_strtoupper(mb_substr($partesNombre[0] ?? '', 0, 1) . mb_substr($partesNombre[1] ?? '', 0, 1));
+$nombreCompleto = trim((Auth::user()->name ?? '') . ' ' . (Auth::user()->surname ?? ''));
+$partesNombre = preg_split('/\s+/', $nombreCompleto);
+$iniciales = mb_strtoupper(mb_substr($partesNombre[0] ?? '', 0, 1) . mb_substr(end($partesNombre) ?: '', 0, 1));
 
 $rutasColaboradores = ['rrhh.miLegajo', 'rrhh.descriptivos.miDescriptivo', 'rrhh.edd.misEvaluaciones', 'rrhh.nominaPersonal',
-'rrhh.descriptivos.index', 'rrhh.descriptivos.estadisticas', 'rrhh.edd.index', 'rrhh.calendarioServicios', 'rrhh.cronogramaTrabajo', 'rrhh.zkteco',
+'rrhh.descriptivos.index', 'rrhh.edd.index', 'rrhh.descriptivos.estadisticas', 'rrhh.calendarioServicios', 'rrhh.cronogramaTrabajo', 'rrhh.zkteco',
 'rrhh.medicos', 'rrhh.monotributistas', 'rrhh.votaciones.verVotaciones'];
 $rutasNovedades = ['rrhh.novedades.misNovedades', 'rrhh.controlNovedades', 'rrhh.novedades.historico', 'rrhh.personal.solicitudes'];
 $rutasFinanzas = ['administracion.homeViewFinance', 'administracion.operacionDiaView', 'administracion.presupuestarView',
@@ -54,12 +55,12 @@ $rutasCompras = ['administracion.pedidosComprasView', 'administracion.panelAdmin
     <link rel="stylesheet" href="{{ asset('css/botones.css') }}">
     <link rel="stylesheet" href="{{ asset('css/home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/modales.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/cronograma.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v=20261218"">
+    <link rel=" stylesheet" href="{{ asset('css/cronograma.css') }}">
     <link rel="stylesheet" href="{{ asset('css/calendario.css') }}">
     <link rel="stylesheet" href="{{ asset('css/tickets.css') }}">
     <link rel="stylesheet" href="{{ asset('css/componentes/cssFiltroEcommerce.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/componentes/cssSideBar.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/componentes/cssSideBar.css') }}?v=20261218">
     <link rel="stylesheet" href="{{ asset('css/componentes/cssDivAvisos.css') }}">
     <link rel="stylesheet" href="{{ asset('css/componentes/cssCards.css') }}">
     <link rel="stylesheet" href="{{ asset('css/ayuda.css') }}">
@@ -153,17 +154,19 @@ $rutasCompras = ['administracion.pedidosComprasView', 'administracion.panelAdmin
                     <button type="button" class="user-chip" data-bs-toggle="dropdown" aria-expanded="false">
                         <span class="user-avatar">{{ $iniciales }}</span>
                         <span class="user-info text-start">
-                            <strong class="d-block">{{ Auth::user()->name }}</strong>
+                            <strong class="d-block">{{ $nombreCompleto }}</strong>
                             <small class="user-role d-block">{{ Auth::user()->rol ?? 'Sin rol asignado' }}</small>
                         </span>
                         <i class="fa-solid fa-chevron-down small opacity-75"></i>
                     </button>
 
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        @if (Auth::user()->email)
                         <li><span class="dropdown-item-text small text-muted">{{ Auth::user()->email }}</span></li>
                         <li>
                             <hr class="dropdown-divider">
                         </li>
+                        @endif
                         <li>
                             {{-- Usa el mismo formulario del pie del sidebar --}}
                             <button type="submit" form="logout-form" class="dropdown-item text-danger">
@@ -384,7 +387,7 @@ $rutasCompras = ['administracion.pedidosComprasView', 'administracion.panelAdmin
 
                     <li class="nav-section-title section-general"><span class="section-dot"></span>General</li>
 
-                    @if (Gate::allows('administrar') && Gate::allows('organigrama.ver'))
+                    @if (Route::has('rrhh.organigrama.index') && Gate::allows('administrar') && Gate::allows('organigrama.ver'))
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('rrhh.organigrama.*') ? 'active' : '' }}" href="{{ route('rrhh.organigrama.index') }}" @if(request()->routeIs('rrhh.organigrama.*')) aria-current="page" @endif>
                             <i class="fa-solid fa-sitemap" aria-hidden="true"></i>
@@ -475,7 +478,7 @@ $rutasCompras = ['administracion.pedidosComprasView', 'administracion.panelAdmin
 
     <script src="{{ asset('js/home/alertas.js') }}"></script>
     <script src="{{ asset('js/home/darkMode.js') }}"></script>
-    <script src="{{ asset('js/sideBar.js') }}"></script>
+    <script src="{{ asset('js/sideBar.js') }}?v=20261218"></script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {

@@ -14,9 +14,17 @@
     <button class="tool-button" id="tabChart" aria-controls="panelChart" hidden>← Volver al gráfico</button>
     @can('organigrama.editar')
     <button class="tool-button" id="tabConfig" aria-controls="panelConfig" aria-expanded="false">Configuración</button>
+    @elsecan('administrar')
+    <a class="tool-button text-decoration-none" href="{{ route('rrhh.parametrizacionesGenerales') }}" title="Los superiores se editan en Puestos de Trabajo">Configuración</a>
     @endcan
     </div>
   </header>
+
+  @can('administrar')
+  @if(!empty($datos['sinSuperior']))
+  <div class="alert alert-warning py-2">Puestos sin superior asignado: {{ implode(', ', $datos['sinSuperior']) }}.</div>
+  @endif
+  @endcan
 
   <section class="panel" id="panelChart" aria-label="Gráfico institucional">
     <div class="toolbar" aria-label="Controles del organigrama">

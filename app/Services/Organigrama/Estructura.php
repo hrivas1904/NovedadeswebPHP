@@ -11,30 +11,67 @@ use Illuminate\Validation\ValidationException;
 
 class Estructura
 {
+    // Directorio y Director Médico no son puestos: existen solo en el dibujo.
+    // Estos puestos se muestran bajo Director Médico; en la EDD siguen dependiendo de su superior real.
+    private const BAJO_DIRECTOR_MEDICO = [
+        'coordinacion-de-diagnostico-por-imagenes', 'jefatura-de-esterilizacion', 'coordinacion-de-enfermeria',
+        'jefatura-de-farmacia-y-compras', 'jefatura-de-quirofano',
+    ];
+
     public function disponible(): bool
     {
-        return Schema::hasTable('organigrama_estado');
+        return Schema::hasTable('puestosxtramos') && Schema::hasTable('organigrama_dependencias');
     }
 
+    // Se arma con los puestos reales (los mismos que usan la EDD y los descriptivos).
+    // Los superiores se editan desde Configuración de puestos.
     public function datos(): array
     {
-        // La lectura también necesita un snapshot consistente durante cambios concurrentes.
-        return DB::transaction(function () {
-            $estado = DB::table('organigrama_estado')->where('id', 1)->sharedLock()->first();
-            $responsables = DB::table('organigrama_responsables')->orderBy('legajo')->get()->groupBy('posicion_id');
+        $filas = DB::select('CALL SP_ORGANIGRAMA()');
+        $superiores = array_filter(array_column($filas, 'parent_id'));
+        $directivos = Schema::hasTable('organigrama_posiciones')
+            ? DB::table('organigrama_posiciones')->whereIn('id', ['directorio', 'director-medico'])->pluck('responsable_texto', 'id')
+            : [];
 
-            return [
-                'version' => 2, 'revision' => (int) $estado->revision, 'rootId' => $estado->root_id,
-                'nodes' => DB::table('organigrama_posiciones')->orderBy('created_at')->orderBy('id')->get()->map(fn ($n) => [
-                    'id' => $n->id, 'title' => $n->titulo, 'person' => $n->responsable_texto,
-                    'rol_id' => $n->rol_id, 'area_id' => $n->area_id,
-                    'legajos' => ($responsables->get($n->id) ?? collect())->pluck('legajo')->map(fn ($v) => (int) $v)->all(),
-                ])->all(),
-                'edges' => DB::table('organigrama_dependencias')->orderBy('parent_id')->orderBy('orden')->orderBy('child_id')->get()->map(fn ($e) => [
-                    'parentId' => $e->parent_id, 'childId' => $e->child_id, 'relation' => $e->tipo, 'order' => (int) $e->orden,
-                ])->all(),
+        $nodos = [
+            ['id' => 'directorio', 'title' => 'Directorio', 'person' => $directivos['directorio'] ?? ''],
+            ['id' => 'director-medico', 'title' => 'Director Médico', 'person' => $directivos['director-medico'] ?? ''],
+        ];
+        $aristas = [['parentId' => 'directorio', 'childId' => 'director-medico', 'relation' => 'direct', 'order' => 0]];
+        $sinSuperior = [];
+        $gerencia = null;
+
+        foreach ($filas as $f) {
+            if ($f->parent_id === null && $gerencia === null && in_array($f->codigo_slug, $superiores, true)) {
+                $gerencia = $f->codigo_slug;
+            }
+        }
+
+        foreach ($filas as $f) {
+            $superior = $f->parent_id;
+            if ($f->codigo_slug === $gerencia) {
+                $superior = 'directorio';
+            } elseif ($superior === null) {
+                $sinSuperior[] = $f->nombre;   // no cuelga de nadie: se avisa en la vista
+                continue;
+            } elseif ($superior === $gerencia && in_array($f->codigo_slug, self::BAJO_DIRECTOR_MEDICO, true)) {
+                $superior = 'director-medico';
+            }
+
+            $personas = json_decode($f->personas ?? '[]', true);
+            sort($personas);
+
+            $nodos[] = ['id' => $f->codigo_slug, 'title' => $f->nombre, 'person' => implode(' · ', $personas)];
+            $aristas[] = [
+                'parentId' => $superior, 'childId' => $f->codigo_slug,
+                'relation' => $f->tipo, 'order' => $f->codigo_slug === $gerencia ? 1 : (int) $f->orden,
             ];
-        });
+        }
+
+        return [
+            'version' => 3, 'revision' => 0, 'rootId' => 'directorio', 'sinSuperior' => $sinSuperior,
+            'nodes' => $gerencia === null ? [] : $nodos, 'edges' => $aristas,
+        ];
     }
 
     public function catalogos(): array
